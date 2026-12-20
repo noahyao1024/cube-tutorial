@@ -24,6 +24,16 @@ Other commands:
 
 The build uses relative paths, so `dist/` can be hosted from any folder (GitHub Pages, Netlify, a plain file server).
 
+## Put it online
+
+The repository has a workflow (`.github/workflows/deploy.yml`) that tests and builds every pull request, and
+publishes `main` to GitHub Pages.
+
+1. One time: on GitHub open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Merge to `main`. A few minutes later the site is at `https://<user>.github.io/<repository>/`.
+
+To publish again without a new commit, open the **Actions** tab, pick "Build and deploy" and press **Run workflow**.
+
 ## What is in a lesson
 
 Every lesson page has a 3D cube on a blue drawing board and a notebook beside it.
