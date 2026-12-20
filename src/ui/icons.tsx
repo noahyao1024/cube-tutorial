@@ -116,3 +116,24 @@ export const PlusIcon = () => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+/** An open hand: do it with your own hands, on your own cube. */
+export const HandIcon = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M8 13V5.6a1.5 1.5 0 0 1 3 0V11" />
+    <path d="M11 10.6V4a1.5 1.5 0 0 1 3 0v6.6" />
+    <path d="M14 10.6V5.6a1.5 1.5 0 0 1 3 0V13" />
+    <path d="M17 9.6a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1.3a6 6 0 0 1-4.5-2.1L4 15.6a1.6 1.6 0 0 1 2.4-2.1L8 15.4" />
+  </Icon>
+);
+export const CloseIcon = () => (
+  <Icon size={18}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+/** A speech bubble: read it aloud. */
+export const VoiceIcon = ({ size = 20 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M4.5 5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5V16h-1a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+    <path d="M8.5 9.5h7M8.5 12.5h4.5" />
+  </Icon>
+);

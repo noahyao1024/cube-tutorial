@@ -1901,3 +1901,345 @@ button.cap:active {
   letter-spacing: 0.02em;
   line-height: 1.25;
 }
+
+/* -- copying moves onto your own cube ------------------------------------------------ */
+
+.deck-copy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--grid);
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.copy {
+  gap: 12px;
+  background: #fffaeb;
+  border-radius: 0 0 21px 21px;
+}
+
+.copy-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.copy-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.copy-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.copy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.copy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+}
+
+.copy-row {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.copy-row p {
+  margin: 4px 0 0;
+}
+
+.copy-head-line {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--t-md);
+}
+
+.copy-label {
+  margin: 0;
+  min-height: 1em;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.copy-now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.copy-now-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cap-big {
+  min-width: 78px;
+  height: 78px;
+  padding: 0 14px;
+  font-size: 2.3rem;
+  border-width: 3px;
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--ink);
+  flex-shrink: 0;
+}
+
+.copy-words {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.copy-words-long {
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+}
+
+.copy-sub {
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.copy-example {
+  line-height: 1.9;
+}
+
+.copy-say {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.copy-question {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+  line-height: 1.3;
+}
+
+.copy-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.copy-main {
+  margin-left: auto;
+  min-width: 9.5em;
+}
+
+.copy-oops {
+  margin: 0;
+  padding: 9px 13px;
+  font-weight: 600;
+  color: #a3123a;
+  background: #ffe4eb;
+  border-radius: 12px;
+  line-height: 1.9;
+}
+
+.btn-pressed {
+  background: var(--gold-pale);
+  color: var(--ink);
+}
+
+.copy-done {
+  align-items: center;
+}
+
+.copy-star {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  background: var(--gold);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: rotate(-6deg);
+  animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.own-cube {
+  align-self: flex-start;
+}
+
+.own-cube-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+/* Copying on a wide screen: the board leaves room below it for the copy panel, so the
+   turning cube and "done" are on screen together, also while the guide's board is pinned. */
+@media (min-width: 961px) {
+  .stage:has(.copy) .stage-board {
+    min-height: clamp(280px, calc(100vh - 430px), 540px);
+    min-height: clamp(280px, calc(100svh - 430px), 540px);
+  }
+}
+
+/* -- "level": a piece lines up with the center below it, or makes a step -------------- */
+
+.level {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 0;
+}
+
+.level-pair {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+
+.level-pair svg {
+  width: 72px;
+  height: auto;
+}
+
+.level-pair figcaption {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.level-pair b {
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.level-yes b {
+  color: var(--good);
+}
+
+.level-no b {
+  color: #c0164a;
+}
+
+@media (max-width: 560px) {
+  /* While copying, the board gives up some height, so the turning cube, the move
+     and "done" all fit on one phone screen. */
+  .stage:has(.copy) .stage-board {
+    min-height: clamp(210px, 34vh, 360px);
+  }
+
+  .stage:has(.copy) .stage-sheet {
+    display: none;
+  }
+
+  .copy {
+    gap: 10px;
+    padding: 12px 12px 14px;
+  }
+
+  .copy-top {
+    flex-wrap: nowrap;
+  }
+
+  .copy-title {
+    font-size: 0.98rem;
+    min-width: 0;
+  }
+
+  .copy-tools {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* The speed stays as it was set while watching; the voice switch keeps just its icon. */
+  .copy-tools .pace,
+  .copy-tool-text {
+    display: none;
+  }
+
+  .copy-card {
+    padding: 12px 14px;
+  }
+
+  .copy .alg-label {
+    display: none;
+  }
+
+  .copy .alg-group-named .alg-caps {
+    padding-bottom: 4px;
+  }
+
+  .copy-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  /* The big "done" button goes first and full width, where a thumb finds it. */
+  .copy-actions .copy-main {
+    order: -1;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  /* Under a move there are only three buttons: they share one row, "done" the widest. */
+  .copy-actions-one .copy-main {
+    order: 0;
+    flex: 2 1 7em;
+    min-width: 0;
+  }
+
+  .copy-now {
+    gap: 12px;
+  }
+
+  .cap-big {
+    min-width: 66px;
+    height: 66px;
+    font-size: 2rem;
+  }
+}
+
+/* The smallest phones: the line above the move already says "move 2 of 4", so the strip goes. */
+@media (max-width: 380px) {
+  .copy .alg {
+    display: none;
+  }
+
+  .copy-title {
+    font-size: 0.92rem;
+  }
+}

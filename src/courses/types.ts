@@ -5,6 +5,15 @@ import type { OrbitMode, ViewName } from '../view/Stage';
 export interface AlgPart {
   label?: string;
   moves: string;
+  /** What these moves are for, in a sentence. */
+  hint?: string;
+  /**
+   * The moves depend on the learner's own cube ("turn the top until…"). The example shows one way;
+   * someone copying it onto a real cube is told what to look for, not to copy the exact turns.
+   */
+  adjust?: boolean;
+  /** A question about the learner's own cube, asked after these moves. "No" means: the same moves again. */
+  until?: string;
 }
 
 /** What the 3D cube shows on a slide. */
@@ -48,8 +57,8 @@ export interface Slide {
   tip?: string;
   scene?: Scene;
   task?: Task;
-  /** Extra picture under the text. */
-  extra?: 'sizes';
+  /** Extra picture under the text: the six sizes, or what "level" looks like. */
+  extra?: 'sizes' | 'level';
 }
 
 /** How the little step picture is drawn: which pieces are done, which are this step's. */

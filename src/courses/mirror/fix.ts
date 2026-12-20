@@ -5,7 +5,7 @@
 import type { StageId } from '../../cube/solver';
 import type { Scene } from '../types';
 import { CASES } from './cases';
-import { MID_EDGES, RIGHTY, ROOF_CORNERS, ROOF_EDGES, THIN_CORNERS, THIN_TILES, demo, story } from './scenes';
+import { MID_EDGES, ROOF_CORNERS, ROOF_EDGES, ROOF_TRICK, SEND_LEFT, SEND_RIGHT, THIN_CORNERS, THIN_TILES, demo, partsOf, story } from './scenes';
 
 /** One thing the learner might see on their own cube. */
 export interface FixLook {
@@ -34,6 +34,8 @@ export interface FixStep {
   repeat?: string;
   /** The lesson that teaches this step in full. */
   lesson: string;
+  /** A picture under the question: what "level" looks like. */
+  figure?: 'level';
 }
 
 const middleRight = CASES.middleAlign.parts;
@@ -98,6 +100,7 @@ export const FIX_STEPS: FixStep[] = [
     ],
     repeat: 'Do the same for all four tiles. Then tip your cube and check the floor.',
     lesson: 'cross',
+    figure: 'level',
   },
   {
     stage: 'corners',
@@ -117,7 +120,7 @@ export const FIX_STEPS: FixStep[] = [
         label: 'It went in, but twisted',
         hint: 'After a Righty Move',
         todo: ['Keep going! Do the Righty Move again until it sits flat. It takes 1, 3 or 5 goes.'],
-        scene: demo('cornerThree', 0, 1, { alg: [RIGHTY, RIGHTY, RIGHTY] }),
+        scene: demo('cornerThree', 0, 1),
       },
       {
         id: 'stuck',
@@ -140,24 +143,13 @@ export const FIX_STEPS: FixStep[] = [
         id: 'right',
         label: 'The wall on the right',
         todo: ['Hold that center facing you.', 'Push it away and up, then tuck it in.'],
-        scene: demo('middleAlign', 0, 2, {
-          alg: [
-            { label: middleRight[0].title, moves: middleRight[0].moves },
-            { label: 'Away and up', moves: "U R U' R'" },
-            { label: 'Tuck it in', moves: "U' F' U F" },
-          ],
-        }),
+        scene: demo('middleAlign', 0, 2, { alg: [...partsOf([middleRight[0]]), ...SEND_RIGHT] }),
       },
       {
         id: 'left',
         label: 'The wall on the left',
         todo: ['Hold that center facing you.', 'The same idea, in a mirror.'],
-        scene: demo('middleLeft', 0, 1, {
-          alg: [
-            { label: 'Away and up', moves: "U' L' U L" },
-            { label: 'Tuck it in', moves: "U F U' F'" },
-          ],
-        }),
+        scene: demo('middleLeft', 0, 1, { alg: SEND_LEFT }),
       },
       {
         id: 'stuck',
@@ -169,6 +161,7 @@ export const FIX_STEPS: FixStep[] = [
     ],
     repeat: 'One edge at a time, until all four are in.',
     lesson: 'middle',
+    figure: 'level',
   },
   {
     stage: 'topcross',
@@ -181,13 +174,13 @@ export const FIX_STEPS: FixStep[] = [
         id: 'line',
         label: 'Two make a line',
         todo: ['Turn the top so the line goes **left to right**.', "Do `F`, then the Righty Move, then `F'`."],
-        scene: demo('roofLine', 0, 1, { alg: [{ moves: 'F' }, RIGHTY, { moves: "F'" }], view: 'top', glow: ['@UL', '@UR'] }),
+        scene: demo('roofLine', 0, 1, { alg: ROOF_TRICK, view: 'top', glow: ['@UL', '@UR'] }),
       },
       {
         id: 'bend',
         label: 'Two make a corner shape',
         todo: ['Turn the top so they are at the **back** and the **left**.', 'Do the same trick. Now you have a line.'],
-        scene: demo('roofBend', 0, 1, { alg: [{ moves: 'F' }, RIGHTY, { moves: "F'" }], view: 'top', glow: ['@UB', '@UL'] }),
+        scene: demo('roofBend', 0, 1, { alg: ROOF_TRICK, view: 'top', glow: ['@UB', '@UL'] }),
       },
       {
         id: 'dot',
@@ -222,6 +215,7 @@ export const FIX_STEPS: FixStep[] = [
       { id: 'done', label: 'All four match!', todo: ['This step is done already.'], done: true },
     ],
     lesson: 'topedges',
+    figure: 'level',
   },
   {
     stage: 'topcorners',
@@ -251,18 +245,36 @@ export const FIX_STEPS: FixStep[] = [
     title: 'Final twists',
     goal: 'Smooth on all six sides. Solved!',
     goalScene: { xray: false },
-    ask: 'Hold your cube so a **twisted** roof corner is at the front-right.',
+    ask: 'Some roof corners are **twisted**: they stick up instead of lying flat. Where are you?',
     looks: [
       {
-        id: 'twist',
-        label: 'A twisted corner at the front-right',
+        id: 'first',
+        label: 'Starting: the floor is still flat',
+        hint: 'No corner untwisted yet',
         todo: [
+          'Turn the whole cube so a twisted corner is at the **front-right** of the roof.',
           "Do the Down Move `R' D' R D` until that corner lies flat. It takes 2 or 4 goes.",
-          'The floor looks broken now. That is normal! Do **not** turn the whole cube.',
-          'Turn **only the top** to bring the next twisted corner to the front-right. Same trick.',
-          'When every corner is flat, turn the top until everything lines up.',
+          'The floor looks broken now. That is normal!',
         ],
-        scene: demo('twistTwo', 0, 9),
+        scene: demo('twistTwo', 0, 1),
+      },
+      {
+        id: 'next',
+        label: 'The floor looks broken',
+        hint: 'One corner is flat, another is still twisted',
+        todo: [
+          'Do **not** turn the whole cube.',
+          'Turn **only the top** until the next twisted corner is at the front-right.',
+          'Then the Down Move again, until it lies flat too.',
+        ],
+        scene: demo('twistTwo', 1, 2),
+      },
+      {
+        id: 'last',
+        label: 'Every roof corner lies flat',
+        hint: 'The top may not line up yet',
+        todo: ['Turn the top until everything lines up. Solved!'],
+        scene: demo('twistTwo', 3, 1),
       },
     ],
     lesson: 'twist',
