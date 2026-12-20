@@ -744,6 +744,8 @@ button.cap:active {
 
 .dots,
 .steps,
+.fix-steps,
+.fix-how,
 .lesson-list,
 .how-list,
 .keys {
@@ -1428,6 +1430,302 @@ button.cap:active {
   display: block;
 }
 
+/* -- fix my cube ----------------------------------------------------------------- */
+
+.fix-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fix-steps button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: var(--t-sm);
+  color: var(--ink);
+  background: var(--card);
+  border: 2.5px solid var(--ink);
+  border-radius: 9px;
+  box-shadow: 0 2px 0 var(--ink);
+  cursor: pointer;
+}
+
+.fix-steps .step-done button {
+  background: var(--gold);
+}
+
+.fix-steps .step-now button {
+  color: #fff;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px rgba(255, 61, 110, 0.4);
+}
+
+.fix-how {
+  display: grid;
+  gap: 10px;
+  counter-reset: how;
+}
+
+.fix-how li {
+  position: relative;
+  padding-left: 42px;
+  counter-increment: how;
+}
+
+.fix-how li::before {
+  content: counter(how);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  background: var(--gold);
+  border: 2.5px solid var(--ink);
+  border-radius: 8px;
+}
+
+.fix-go {
+  align-self: flex-start;
+}
+
+.fix-jump {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--grid);
+}
+
+.fix-jump ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.fix-jump button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px 6px 6px;
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--t-sm);
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.fix-jump button:hover {
+  background: var(--gold-pale);
+}
+
+.fix-jump small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.fix-goal {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  font-weight: 600;
+}
+
+.fix-goal-tag {
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--good);
+  border-radius: 6px;
+}
+
+.fix-ask {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--t-md);
+  line-height: 1.35;
+}
+
+.fix-looks {
+  display: grid;
+  gap: 8px;
+}
+
+.fix-look {
+  color: var(--ink);
+}
+
+.fix-look:hover {
+  background: #f6f8fd;
+}
+
+.fix-look-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fix-look-text small {
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.fix-look-on,
+.fix-look-on:hover {
+  background: var(--gold-pale);
+  border-color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink), 0 0 0 4px rgba(255, 61, 110, 0.35);
+}
+
+.fix-look-on .quiz-letter {
+  color: #fff;
+  background: var(--ink);
+}
+
+.fix-look-done .quiz-letter {
+  color: #fff;
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.fix-todo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background: #f3f6fd;
+  border: 2.5px solid var(--blue);
+  border-radius: 14px;
+}
+
+.fix-todo-done {
+  background: #e2f6eb;
+  border-color: var(--good);
+  font-weight: 600;
+}
+
+.fix-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.fix-copy svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.fix-repeat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--blue-deep);
+}
+
+.fix-repeat svg {
+  flex: none;
+}
+
+.fix-lost {
+  align-self: flex-start;
+  padding: 0;
+  font-weight: 600;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.fix-lesson {
+  align-self: center;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-underline-offset: 3px;
+}
+
+.hero-fix {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+  padding: 8px 16px 8px 8px;
+  text-decoration: none;
+  background: var(--card);
+  border: 2.5px dashed var(--ink);
+  border-radius: 16px;
+}
+
+.hero-fix:hover {
+  background: var(--gold-pale);
+}
+
+.hero-fix b {
+  display: block;
+  font-family: var(--font-display);
+}
+
+.hero-fix span span {
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.course-fix {
+  background: var(--gold-pale);
+}
+
+@media (min-width: 961px) {
+  .fix .lesson-grid {
+    align-items: start;
+  }
+
+  .fix .stage {
+    position: sticky;
+    top: 16px;
+  }
+
+  .fix .stage-board {
+    min-height: clamp(360px, 62vh, 600px);
+  }
+}
+
 /* -- smaller screens ------------------------------------------------------------- */
 
 @media (max-width: 960px) {
@@ -1550,6 +1848,10 @@ button.cap:active {
 
   .coach-actions {
     margin-left: 0;
+  }
+
+  .fix-jump ol {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -79,6 +79,16 @@ export function CoursePage() {
         </ol>
       </section>
 
+      <section className="course-play course-fix">
+        <div>
+          <h2>Fix my cube</h2>
+          <p>Got a real mirror cube that is all mixed up? Keep it in your hands. At every step, tap what your cube looks like and copy the moves.</p>
+        </div>
+        <a className="btn btn-gold btn-big" href={href.fix}>
+          Fix my cube <ArrowRightIcon />
+        </a>
+      </section>
+
       <section className="course-play">
         <div>
           <h2>Playground</h2>

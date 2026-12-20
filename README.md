@@ -45,6 +45,20 @@ Every lesson page has a 3D cube on a blue drawing board and a notebook beside it
 - **Check**: "X-ray goggles" paint each of the six sizes in its own color, so the mirror cube can be read
   like a normal one.
 
+## Fix my cube
+
+For a learner who already has a real mirror cube that is mixed up (`#mirror-fix`). The page cannot see the cube,
+so it works like a guide you follow with the cube in your hands:
+
+1. Find the thick center and hold it on top.
+2. At each of the 8 steps the page shows the goal, then asks what the cube looks like
+   ("a thin tile in the middle layer", "two flat edges make a line", ...).
+3. Tapping an answer shows that case on the 3D cube. The learner steps through it one move at a time and copies it.
+4. "Done! Next step" moves on. The current step is saved, so a solve can take several sittings.
+
+The answers and their examples live in `src/courses/mirror/fix.ts`. A test checks that every example starts in the
+right step and never undoes an earlier one.
+
 Progress is kept in the browser (`localStorage`). There are no accounts and no server.
 
 ## The method that is taught
@@ -83,8 +97,10 @@ src/
   courses/
     types.ts         what a lesson, a slide, a scene and a task are
     mirror/lessons.ts  the words and scenes of the mirror cube course
+    mirror/fix.ts      the "Fix my cube" guide: what you might see at each step, and what to do
+    mirror/scenes.ts   helpers that turn the generated examples into scenes
     mirror/cases.ts    example positions (generated)
-  pages/           Home, Course, Lesson, Playground
+  pages/           Home, Course, Lesson, Playground, Fix
   ui/              buttons, keycaps, the stage frame, the coach box
   lib/             saved settings and progress, sounds
   styles/app.css   the whole look
