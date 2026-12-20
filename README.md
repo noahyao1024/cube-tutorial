@@ -6,6 +6,20 @@ The first course is the **mirror cube**: one color, six sizes, solved by shape. 
 (two to get ready, then the 8 steps of the beginner layer-by-layer method), a coach that follows every move,
 and a free playground. A 3×3 cube, a 2×2 cube and a pyramid are sketched on the home page as "on the drawing board".
 
+## English and Chinese
+
+Every page is in English and in Simplified Chinese (简体中文). The button next to the sound button switches
+between them, and the choice is remembered. On a first visit the site follows the browser's language.
+A link can also choose: add `?lang=zh` (Chinese) or `?lang=en` (English) before the `#`, for example
+`https://noahyao1024.github.io/cube-tutorial/?lang=zh`.
+
+- Short interface text sits next to its English in the components, written as `t('English', '中文')`.
+- The lessons and the "Fix my cube" guide are translated in `src/courses/mirror/lessons.zh.ts` and `fix.zh.ts`.
+  They change only the words: the scenes, tasks and moves always come from the English files.
+- The coach's hints come from the solver in English and are looked up in `src/i18n/zh.ts`.
+- Tests check that every lesson page, every answer and every hint the solver can give has a Chinese version,
+  and that no English is left in the Chinese text. After adding or changing a hint, add its Chinese in `zh.ts`.
+
 ## Run it
 
 ```bash
@@ -98,11 +112,13 @@ src/
     types.ts         what a lesson, a slide, a scene and a task are
     mirror/lessons.ts  the words and scenes of the mirror cube course
     mirror/fix.ts      the "Fix my cube" guide: what you might see at each step, and what to do
+    mirror/*.zh.ts     the Chinese words for both; mirror/localize.ts puts them in place
     mirror/scenes.ts   helpers that turn the generated examples into scenes
     mirror/cases.ts    example positions (generated)
   pages/           Home, Course, Lesson, Playground, Fix
   ui/              buttons, keycaps, the stage frame, the coach box
-  lib/             saved settings and progress, sounds
+  i18n/            t('English', '中文'), and Chinese for the solver's hints and the moves
+  lib/             saved settings and progress, sounds, the language to start in
   styles/app.css   the whole look
 scripts/gen-cases.ts   finds real example positions for the lessons
 tests/             unit tests

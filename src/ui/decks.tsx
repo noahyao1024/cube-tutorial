@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, us
 import { invertMove } from '../cube/notation';
 import { ALL_PIECES, resolvePieces } from '../cube/pieces';
 import type { Practice } from '../cube/practice';
-import { moveWords } from '../cube/words';
+import { type T, moveWordsIn, phrase, useLang, useT } from '../i18n';
 import { sceneMoves, sceneStart } from '../courses/scene';
 import type { Scene } from '../courses/types';
 import { bonk, chime, tick, wake } from '../lib/sound';
@@ -14,13 +14,15 @@ import { CubeTurnIcon, PauseIcon, PlayIcon, RestartIcon, StepBackIcon, StepForwa
 
 const PACES: Settings['pace'][] = ['slow', 'normal', 'fast'];
 
+const PACE_ZH: Record<Settings['pace'], string> = { slow: '慢', normal: '中', fast: '快' };
+
 export function PaceSwitch() {
-  const { pace } = useStore(settings);
+  const { pace, lang } = useStore(settings);
   return (
-    <div className="pace" role="group" aria-label="Speed">
+    <div className="pace" role="group" aria-label={lang === 'zh' ? '速度' : 'Speed'}>
       {PACES.map((p) => (
         <button key={p} type="button" className={cx(p === pace && 'pace-on')} aria-pressed={p === pace} onClick={() => settings.set({ pace: p })}>
-          {p}
+          {lang === 'zh' ? PACE_ZH[p] : p}
         </button>
       ))}
     </div>
@@ -35,7 +37,8 @@ export function DemoDeck({ stage, scene }: { stage: Stage | null; scene: Scene }
   const moves = useMemo(() => groups.flatMap((g) => g.moves), [groups]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [player, setPlayer] = useState<Player | null>(null);
-  const { pace } = useStore(settings);
+  const { pace, lang } = useStore(settings);
+  const t = useT();
   const ms = scene.ms ?? PACE_MS[pace];
 
   useEffect(() => {
@@ -71,10 +74,10 @@ export function DemoDeck({ stage, scene }: { stage: Stage | null; scene: Scene }
     <div className="deck">
       <div className="deck-row">
         <div className="transport">
-          <button type="button" className="round" onClick={() => player.jump(0)} disabled={player.index === 0 && player.active < 0} aria-label="Start again" title="Start again">
+          <button type="button" className="round" onClick={() => player.jump(0)} disabled={player.index === 0 && player.active < 0} aria-label={t('Start again', '从头开始')} title={t('Start again', '从头开始')}>
             <RestartIcon />
           </button>
-          <button type="button" className="round" onClick={() => void player.back()} disabled={player.index === 0} aria-label="One move back" title="One move back">
+          <button type="button" className="round" onClick={() => void player.back()} disabled={player.index === 0} aria-label={t('One move back', '退一步')} title={t('One move back', '退一步')}>
             <StepBackIcon />
           </button>
           <button
@@ -85,11 +88,11 @@ export function DemoDeck({ stage, scene }: { stage: Stage | null; scene: Scene }
               if (player.playing) player.pause();
               else void player.play();
             }}
-            aria-label={player.playing ? 'Pause' : 'Play'}
+            aria-label={player.playing ? t('Pause', '暂停') : t('Play', '播放')}
           >
             {player.playing ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <button type="button" className="round" onClick={() => void player.next()} disabled={player.atEnd} aria-label="One move forward" title="One move forward">
+          <button type="button" className="round" onClick={() => void player.next()} disabled={player.atEnd} aria-label={t('One move forward', '走一步')} title={t('One move forward', '走一步')}>
             <StepForwardIcon />
           </button>
         </div>
@@ -98,10 +101,10 @@ export function DemoDeck({ stage, scene }: { stage: Stage | null; scene: Scene }
       <div className="deck-foot">
         <p className="deck-words" aria-live="polite">
           {player.atEnd ? (
-            'Done. Press play to watch again.'
+            t('Done. Press play to watch again.', '放完了。按播放可以再看一遍。')
           ) : (
             <>
-              <Cap move={moves[at]} small /> {moveWords(moves[at])}
+              <Cap move={moves[at]} small /> {moveWordsIn(moves[at], lang)}
             </>
           )}
         </p>
@@ -264,32 +267,34 @@ export function useCoach(stage: Stage | null, session: Practice | null, options:
   return { move, show, undo, slip, won, watching, setWatching, redraw };
 }
 
-const SLIPS = {
-  wrong: 'Not that one. Look for the glowing keycap.',
-  breaks: 'That turn would break what you have already built. Try a different one.',
-};
+const slipText = (slip: NonNullable<Coach['slip']>, t: T): string =>
+  slip === 'wrong'
+    ? t('Not that one. Look for the glowing keycap.', '不是这个。找找发光的按键。')
+    : t('That turn would break what you have already built. Try a different one.', '这样转会弄坏已经拼好的部分。换一个试试。');
 
 /** What the coach is asking for right now: a reason and its moves. */
 export function CoachBox({ session, coach, label, children }: { session: Practice; coach: Coach; label?: string; children?: ReactNode }) {
   const chunk = session.current;
   const active = session.half ? session.progress : -1;
+  const lang = useLang();
+  const t = useT();
   return (
     <div className="coach" aria-live="polite">
       {chunk && !session.done ? (
         <>
           <div className="coach-text">
             {label && <span className="eyebrow">{label}</span>}
-            <strong>{chunk.title}</strong>
-            {chunk.text && <p>{chunk.text}</p>}
+            <strong>{phrase(chunk.title, lang)}</strong>
+            {chunk.text && <p>{phrase(chunk.text, lang)}</p>}
           </div>
           <div className="deck-row">
             <AlgStrip groups={[{ moves: chunk.moves }]} index={session.progress} active={active} />
             <div className="coach-actions">
               <button type="button" className="btn btn-small" onClick={coach.show} disabled={coach.watching}>
-                <WandIcon /> Show me
+                <WandIcon /> {t('Show me', '做给我看')}
               </button>
               <button type="button" className="btn btn-small" onClick={coach.undo} disabled={!session.canUndo || coach.watching}>
-                <UndoIcon /> Undo
+                <UndoIcon /> {t('Undo', '退一步')}
               </button>
             </div>
           </div>
@@ -297,7 +302,7 @@ export function CoachBox({ session, coach, label, children }: { session: Practic
       ) : (
         children
       )}
-      {coach.slip && <p className="slip">{SLIPS[coach.slip]}</p>}
+      {coach.slip && <p className="slip">{slipText(coach.slip, t)}</p>}
     </div>
   );
 }
@@ -309,9 +314,11 @@ export function MovePad({ onMove, want, tilt }: { onMove: (m: string) => void; w
   const wanted = want?.replace('2', '') ?? null;
   const state = (m: string) => (want && (m === wanted || (want.includes('2') && m[0] === want[0])) ? 'next' : 'idle');
   const whole = tilt ? ['y', "y'", 'x', "x'", 'z', "z'"] : ['y', "y'"];
+  const lang = useLang();
+  const t = useT();
   return (
     <div className="pad">
-      <div className="pad-grid" role="group" aria-label="Turn a side">
+      <div className="pad-grid" role="group" aria-label={t('Turn a side', '转一个面')}>
         {PAD_FACES.map((f) => (
           <Cap key={f} move={f} state={state(f)} onClick={() => onMove(f)} />
         ))}
@@ -319,11 +326,11 @@ export function MovePad({ onMove, want, tilt }: { onMove: (m: string) => void; w
           <Cap key={`${f}'`} move={`${f}'`} state={state(`${f}'`)} onClick={() => onMove(`${f}'`)} />
         ))}
       </div>
-      <div className="pad-whole" role="group" aria-label="Turn the whole cube">
+      <div className="pad-whole" role="group" aria-label={t('Turn the whole cube', '转动整个魔方')}>
         {whole.map((m) =>
           m[0] === 'y' ? (
-            <button key={m} type="button" className={cx('btn btn-small', state(m) === 'next' && 'btn-wanted')} onClick={() => onMove(m)} aria-label={moveWords(m)} title={moveWords(m)}>
-              <CubeTurnIcon left={m === 'y'} /> {m === 'y' ? 'Cube left' : 'Cube right'}
+            <button key={m} type="button" className={cx('btn btn-small', state(m) === 'next' && 'btn-wanted')} onClick={() => onMove(m)} aria-label={moveWordsIn(m, lang)} title={moveWordsIn(m, lang)}>
+              <CubeTurnIcon left={m === 'y'} /> {m === 'y' ? t('Cube left', '魔方左转') : t('Cube right', '魔方右转')}
             </button>
           ) : (
             <Cap key={m} move={m} state={state(m)} onClick={() => onMove(m)} />
