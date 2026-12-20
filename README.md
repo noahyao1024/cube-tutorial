@@ -1,1 +1,110 @@
-# cube-tutorial
+# Cube Lab
+
+A website that teaches kids to solve cubes, one turn at a time, on a 3D cube they can twist themselves.
+
+The first course is the **mirror cube**: one color, six sizes, solved by shape. It has 10 short lessons
+(two to get ready, then the 8 steps of the beginner layer-by-layer method), a coach that follows every move,
+and a free playground. A 3×3 cube, a 2×2 cube and a pyramid are sketched on the home page as "on the drawing board".
+
+## Run it
+
+```bash
+npm install
+npm run dev        # open the address it prints
+```
+
+Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Runs the unit tests (cube math, solver, practice sessions, lesson content) |
+| `npm run build` | Type-checks, then builds the site into `dist/` |
+| `npm run preview` | Serves the built site |
+| `npm run gen:cases` | Rebuilds the lesson example positions (see below) |
+
+The build uses relative paths, so `dist/` can be hosted from any folder (GitHub Pages, Netlify, a plain file server).
+
+## Put it online
+
+The repository has a workflow (`.github/workflows/deploy.yml`) that tests and builds every pull request, and
+publishes `main` to GitHub Pages.
+
+1. One time: on GitHub open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Merge to `main`. A few minutes later the site is at `https://<user>.github.io/<repository>/`.
+
+To publish again without a new commit, open the **Actions** tab, pick "Build and deploy" and press **Run workflow**.
+
+## What is in a lesson
+
+Every lesson page has a 3D cube on a blue drawing board and a notebook beside it.
+
+- **Watch**: a demo plays a few moves. Play, pause, step forward and back, change the speed.
+- **Try**: on "your turn" pages the learner swipes a layer (or taps a letter, or uses the keyboard).
+  The coach shows the next move with a pink arrow, lights up the piece it is about, and refuses a turn
+  that would break a step already built.
+- **Check**: "X-ray goggles" paint each of the six sizes in its own color, so the mirror cube can be read
+  like a normal one.
+
+Progress is kept in the browser (`localStorage`). There are no accounts and no server.
+
+## The method that is taught
+
+The cube is always held with the thick layer on top and the thin layer as the floor.
+
+| Step | Goal | Trick |
+| --- | --- | --- |
+| 1 The tower | Four thin tiles around the thick center | free moves |
+| 2 Thin cross | Match each tile to its side wall, turn it down | `F2` |
+| 3 Floor corners | Four thin corners | Righty Move `R U R' U'` |
+| 4 Middle layer | Four middle edges | `U R U' R' U' F' U F` and its mirror |
+| 5 Roof cross | Flat cross on the roof | `F R U R' U' F'` |
+| 6 Roof edges | Cross pieces match their walls | `R U R' U R U2 R'` |
+| 7 Roof corners | Corners in the right spots | `U R U' L' U R' U' L` |
+| 8 Final twists | Corners turned flat | Down Move `R' D' R D` |
+
+The solver in `src/cube/solver.ts` solves exactly this way, so the coach never shows a move the lessons did not teach.
+
+## How the code is laid out
+
+```
+src/
+  cube/            Cube logic. No drawing, no browser APIs.
+    rot.ts           the 24 ways a piece can be turned
+    notation.ts      "R U R' U'"  ->  turns
+    state.ts         a cube position
+    pieces.ts        names for pieces and places
+    solver.ts        the beginner method, as a list of small jobs with reasons
+    practice.ts      a learner's session: follow the plan, undo, protect finished steps
+  view/            three.js
+    mirror.ts        the mirror cube's measurements (9, 13, 17, 21, 25, 29 mm)
+    CubeView.ts      the 26 pieces and their stickers
+    Stage.ts         camera, lights, animated turns, swipe-to-turn, hint arrow
+    Player.ts        play / pause / step for demos
+  courses/
+    types.ts         what a lesson, a slide, a scene and a task are
+    mirror/lessons.ts  the words and scenes of the mirror cube course
+    mirror/cases.ts    example positions (generated)
+  pages/           Home, Course, Lesson, Playground
+  ui/              buttons, keycaps, the stage frame, the coach box
+  lib/             saved settings and progress, sounds
+  styles/app.css   the whole look
+scripts/gen-cases.ts   finds real example positions for the lessons
+tests/             unit tests
+```
+
+### Example positions
+
+Lessons show real positions, such as "a corner that needs the Righty Move three times". They are not written by hand:
+`scripts/gen-cases.ts` runs the solver over many scrambles, picks a position that fits each description and writes
+`src/courses/mirror/cases.ts`. Run `npm run gen:cases` again after changing the solver or its texts.
+
+### Adding another cube
+
+1. Describe its shape next to `src/view/mirror.ts` (a normal 3×3 is the same model with equal layers and colored stickers).
+2. Write its lessons in `src/courses/<cube>/lessons.ts` using the types in `src/courses/types.ts`.
+3. Add its routes in `src/router.ts` and switch its card on the home page from "on the drawing board" to open.
+
+## Built with
+
+[three.js](https://threejs.org) for the 3D cube, React and TypeScript for the pages, Vite for the build, Vitest for the tests.
+Fonts (Rubik, Lexend, JetBrains Mono) are bundled, so the site makes no outside requests.
