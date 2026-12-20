@@ -83,7 +83,7 @@ export function HomePage() {
         <div className="hero-text">
           <p className="eyebrow">Mirror cube · 10 short lessons</p>
           <h1>
-            The cube with <span className="hero-mark">no colors</span>
+            Solve the cube with <span className="hero-mark">no colors</span>
           </h1>
           <p className="lead">A mirror cube is solved by shape. Every piece has its own size, and you put each one back where it fits. Learn how, one turn at a time, on a cube you can twist yourself.</p>
           <div className="hero-actions">
@@ -129,7 +129,7 @@ export function HomePage() {
             <StepCube all size={96} />
             <div>
               <h3>Mirror cube</h3>
-              <p>One color, six sizes. Solve it by shape in 8 steps.</p>
+              <p>All gold, six sizes. Solve it by shape in 8 steps.</p>
               <span className="cube-card-meta">
                 {finished} of {MIRROR_LESSONS.length} lessons done
               </span>
