@@ -27,6 +27,13 @@
   color-scheme: light;
 }
 
+/* Chinese: the Latin fonts stay for letters and numbers, and each system's Chinese font fills in the characters. */
+:root:lang(zh) {
+  --font-cjk: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Zen Hei';
+  --font-display: 'Rubik Variable', 'Rubik', var(--font-cjk), system-ui, sans-serif;
+  --font-body: 'Lexend Variable', 'Lexend', var(--font-cjk), system-ui, sans-serif;
+}
+
 *,
 *::before,
 *::after {
@@ -1866,4 +1873,31 @@ button.cap:active {
 
 .notebook .chip-toggle {
   align-self: flex-start;
+}
+
+.top-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lang-switch {
+  min-width: 54px;
+  padding: 6px 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+
+/* Chinese reads better with a little more air between lines, and without tight heading spacing. */
+:lang(zh) body {
+  line-height: 1.7;
+}
+
+:lang(zh) h1,
+:lang(zh) h2,
+:lang(zh) h3,
+:lang(zh) .hero h1 {
+  letter-spacing: 0.02em;
+  line-height: 1.25;
 }

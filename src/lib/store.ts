@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { type Lang, detectLang } from './lang';
 
 export interface Store<T> {
   get: () => T;
@@ -44,9 +45,10 @@ export interface Settings {
   /** Show the pink arrow for the next move while practicing. */
   arrows: boolean;
   pace: 'slow' | 'normal' | 'fast';
+  lang: Lang;
 }
 
-export const settings = createStore<Settings>('cubelab.settings.v1', { sound: true, xray: false, skin: 'gold', arrows: true, pace: 'normal' });
+export const settings = createStore<Settings>('cubelab.settings.v1', { sound: true, xray: false, skin: 'gold', arrows: true, pace: 'normal', lang: detectLang() });
 
 export const PACE_MS: Record<Settings['pace'], number> = { slow: 900, normal: 480, fast: 240 };
 

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { cellName } from '../cube/pieces';
-import { moveWords } from '../cube/words';
+import { moveWordsIn, phrase, useLang, useT } from '../i18n';
 import type { MoveGroup } from '../courses/scene';
 import type { StepPicture } from '../courses/types';
 import { SIZE_ORDER, THICKNESS, XRAY } from '../view/mirror';
@@ -54,11 +54,12 @@ export function Mira({ size = 44 }: { size?: number }) {
 }
 
 export function Note({ children }: { children: ReactNode }) {
+  const t = useT();
   return (
     <aside className="note">
       <Mira size={40} />
       <p>
-        <b>Mira says</b>
+        <b>{t('Mira says', '米拉说')}</b>
         {children}
       </p>
     </aside>
@@ -71,6 +72,8 @@ export function Note({ children }: { children: ReactNode }) {
 export type CapState = 'idle' | 'next' | 'now' | 'done';
 
 export function Cap({ move, state = 'idle', small, onClick }: { move: string; state?: CapState; small?: boolean; onClick?: () => void }) {
+  const lang = useLang();
+  const words = moveWordsIn(move, lang);
   const prime = move.endsWith("'");
   const className = cx('cap', prime && 'cap-prime', /^[xyz]/.test(move) && 'cap-whole', small && 'cap-small', `cap-${state}`);
   const face = (
@@ -82,12 +85,12 @@ export function Cap({ move, state = 'idle', small, onClick }: { move: string; st
   );
   if (onClick)
     return (
-      <button type="button" className={className} onClick={onClick} aria-label={`${move}: ${moveWords(move)}`} title={moveWords(move)}>
+      <button type="button" className={className} onClick={onClick} aria-label={`${move}: ${words}`} title={words}>
         {face}
       </button>
     );
   return (
-    <span className={className} title={moveWords(move)}>
+    <span className={className} title={words}>
       {face}
     </span>
   );
@@ -95,9 +98,10 @@ export function Cap({ move, state = 'idle', small, onClick }: { move: string; st
 
 /** A row of grouped keycaps that fills in as the moves are made. */
 export function AlgStrip({ groups, index, active = -1, onPick }: { groups: MoveGroup[]; index: number; active?: number; onPick?: (count: number) => void }) {
+  const lang = useLang();
   let n = 0;
   return (
-    <div className="alg" role="list" aria-label="Moves">
+    <div className="alg" role="list" aria-label={lang === 'zh' ? '转法' : 'Moves'}>
       {groups.map((group, g) => (
         <div className={cx('alg-group', group.label && 'alg-group-named')} key={g} role="listitem">
           <div className="alg-caps">
@@ -107,7 +111,7 @@ export function AlgStrip({ groups, index, active = -1, onPick }: { groups: MoveG
               return <Cap key={at} move={move} state={state} onClick={onPick ? () => onPick(at) : undefined} />;
             })}
           </div>
-          {group.label && <span className="alg-label">{group.label}</span>}
+          {group.label && <span className="alg-label">{phrase(group.label, lang)}</span>}
         </div>
       ))}
     </div>
@@ -118,6 +122,7 @@ export function AlgStrip({ groups, index, active = -1, onPick }: { groups: MoveG
 // The six sizes, as a ruler
 
 export function SizeRuler({ xray }: { xray: boolean }) {
+  const t = useT();
   return (
     <figure className="ruler">
       <div className="ruler-bars">
@@ -129,9 +134,9 @@ export function SizeRuler({ xray }: { xray: boolean }) {
         ))}
       </div>
       <figcaption>
-        <span>floor</span>
-        <span>thickness in millimeters</span>
-        <span>roof</span>
+        <span>{t('floor', '底层')}</span>
+        <span>{t('thickness in millimeters', '厚度（毫米）')}</span>
+        <span>{t('roof', '顶层')}</span>
       </figcaption>
     </figure>
   );
