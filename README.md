@@ -8,10 +8,9 @@ and a free playground. A 3×3 cube, a 2×2 cube and a pyramid are sketched on th
 
 ## English and Chinese
 
-Every page is in English and in Simplified Chinese (简体中文). The button next to the sound button switches
-between them, and the choice is remembered. On a first visit the site follows the browser's language.
-A link can also choose: add `?lang=zh` (Chinese) or `?lang=en` (English) before the `#`, for example
-`https://noahyao1024.github.io/cube-tutorial/?lang=zh`.
+Every page is in English and in Simplified Chinese (简体中文). English is the default. The button next to the
+sound button switches between them, and the choice is remembered. A link can also choose: add `?lang=zh`
+(Chinese) or `?lang=en` (English) before the `#`, for example `https://noahyao1024.github.io/cube-tutorial/?lang=zh`.
 
 - Short interface text sits next to its English in the components, written as `t('English', '中文')`.
 - The lessons and the "Fix my cube" guide are translated in `src/courses/mirror/lessons.zh.ts` and `fix.zh.ts`.
@@ -53,9 +52,11 @@ To publish again without a new commit, open the **Actions** tab, pick "Build and
 Every lesson page has a 3D cube on a blue drawing board and a notebook beside it.
 
 - **Watch**: a demo plays a few moves. Play, pause, step forward and back, change the speed.
+- **Copy it on my cube**: under every demo. The learner does the moves on a real cube, one at a time
+  (see below).
 - **Try**: on "your turn" pages the learner swipes a layer (or taps a letter, or uses the keyboard).
   The coach shows the next move with a pink arrow, lights up the piece it is about, and refuses a turn
-  that would break a step already built.
+  that would break a step already built. The Righty Move pages can be done on a real cube instead.
 - **Check**: "X-ray goggles" paint each of the six sizes in its own color, so the mirror cube can be read
   like a normal one.
 
@@ -67,13 +68,31 @@ so it works like a guide you follow with the cube in your hands:
 1. Find the thick center and hold it on top.
 2. At each of the 8 steps the page shows the goal, then asks what the cube looks like
    ("a thin tile in the middle layer", "two flat edges make a line", ...).
-3. Tapping an answer shows that case on the 3D cube. The learner steps through it one move at a time and copies it.
+3. Tapping an answer shows that case on the 3D cube. "Copy it on my cube" then walks through it one move at a time.
 4. "Done! Next step" moves on. The current step is saved, so a solve can take several sittings.
 
 The answers and their examples live in `src/courses/mirror/fix.ts`. A test checks that every example starts in the
 right step and never undoes an earlier one.
 
 Progress is kept in the browser (`localStorage`). There are no accounts and no server.
+
+## Copy it on my cube
+
+Videos run on while a child is still looking for the right side. Here the screen waits instead:
+
+- **One move at a time.** The move is shown big (`R`, "Right side up"), and the 3D cube turns it again and
+  again until the learner presses **Done** (or Space, Enter, the right arrow key). Back and the left arrow key
+  go one move back. **Oops** shows the turn that undoes a wrong one.
+- **Fixed tricks and "turn until" steps.** A trick such as the Righty Move is copied exactly. A step such as
+  "turn the top until the corner sits above its home" depends on the learner's cube, so it is shown as an
+  instruction, with the example's turn as a hint: "Yours may need a different turn, or none at all."
+- **Questions about the real cube.** After a trick that is repeated until something happens, the screen asks
+  ("Is the corner sitting flat in the floor now?"). Yes moves on; "Not yet" does the trick again.
+- **Read aloud.** Each step can be spoken (English or Chinese voice, from the browser). It can be switched off.
+- On a phone the cube, the move and the Done button fit on one screen.
+
+Which steps are tricks, which are "turn until" steps and which questions follow them is set in
+`src/courses/mirror/scenes.ts`. The steps themselves are worked out in `src/courses/copy.ts`, which has its own tests.
 
 ## The method that is taught
 
@@ -108,17 +127,19 @@ src/
     CubeView.ts      the 26 pieces and their stickers
     Stage.ts         camera, lights, animated turns, swipe-to-turn, hint arrow
     Player.ts        play / pause / step for demos
+    Copier.ts        shows one move turning, over and over, for copying
   courses/
     types.ts         what a lesson, a slide, a scene and a task are
+    copy.ts          the steps of copying an example onto a real cube
     mirror/lessons.ts  the words and scenes of the mirror cube course
     mirror/fix.ts      the "Fix my cube" guide: what you might see at each step, and what to do
     mirror/*.zh.ts     the Chinese words for both; mirror/localize.ts puts them in place
     mirror/scenes.ts   helpers that turn the generated examples into scenes
     mirror/cases.ts    example positions (generated)
   pages/           Home, Course, Lesson, Playground, Fix
-  ui/              buttons, keycaps, the stage frame, the coach box
+  ui/              buttons, keycaps, the stage frame, the coach box, the copy panel (copy.tsx)
   i18n/            t('English', '中文'), and Chinese for the solver's hints and the moves
-  lib/             saved settings and progress, sounds, the language to start in
+  lib/             saved settings and progress, sounds, reading aloud, the language to start in
   styles/app.css   the whole look
 scripts/gen-cases.ts   finds real example positions for the lessons
 tests/             unit tests

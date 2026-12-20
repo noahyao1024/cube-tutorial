@@ -7,13 +7,14 @@ import { stageName, useLang, useT } from '../i18n';
 import { sceneStart } from '../courses/scene';
 import type { Lesson, Scene, Slide, Task } from '../courses/types';
 import { chime, wake } from '../lib/sound';
-import { markDone, reducedMotion, settings, useStore } from '../lib/store';
+import { fixProgress, markDone, reducedMotion, settings, useStore } from '../lib/store';
 import { href } from '../router';
 import type { Stage } from '../view/Stage';
-import { Confetti, Mira, Note, SizeRuler, cx } from '../ui/bits';
+import { Confetti, LevelFigure, Mira, Note, SizeRuler, cx } from '../ui/bits';
 import { CubeStage } from '../ui/CubeStage';
-import { CoachBox, DemoDeck, MovePad, useCoach } from '../ui/decks';
-import { ArrowHintIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon, StarIcon } from '../ui/icons';
+import { CopyDeck, MovesDeck } from '../ui/copy';
+import { CoachBox, MovePad, useCoach } from '../ui/decks';
+import { ArrowHintIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, HandIcon, PlusIcon, StarIcon } from '../ui/icons';
 import { Rich } from '../ui/rich';
 
 const EMPTY: Scene = {};
@@ -124,7 +125,14 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   const slide: Slide = lesson.slides[Math.min(at, total - 1)];
   const scene = slide.scene ?? EMPTY;
   const task = slide.task;
-  const doing = task?.kind === 'follow' || task?.kind === 'practice';
+  // A "follow" page can be done on the learner's own cube instead: then the screen shows each move and waits.
+  const [ownAt, setOwnAt] = useState(-1);
+  const own = ownAt === at && task?.kind === 'follow';
+  const doing = (task?.kind === 'follow' || task?.kind === 'practice') && !own;
+  const ownScene = useMemo<Scene>(
+    () => (task?.kind === 'follow' ? { ...scene, alg: Array.from({ length: task.times ?? 1 }, () => ({ label: task.name, moves: task.alg })) } : scene),
+    [task, scene],
+  );
   const won = !!wins[at] || (task?.kind === 'goggles' && xray);
   const win = () => setWins((w) => ({ ...w, [at]: true }));
 
@@ -164,6 +172,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   // Arrow keys turn the pages.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (event.key === 'ArrowRight') setAt((n) => Math.min(total, n + 1));
       if (event.key === 'ArrowLeft') setAt((n) => Math.max(0, n - 1));
     };
@@ -191,7 +200,16 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
 
       <div className="lesson-grid">
         <CubeStage stage={stage} onReady={setStage} sheet={sheet} homeView={scene.view ?? 'home'}>
-          {finished ? null : session ? (
+          {finished ? null : own ? (
+            <CopyDeck
+              key={`own-${at}`}
+              stage={stage}
+              scene={ownScene}
+              onFinish={win}
+              onExit={() => setOwnAt(-1)}
+              finish={t('You did every move on your own cube!', '每一步都在你自己的魔方上做完了！')}
+            />
+          ) : session ? (
             <div className="deck">
               <CoachBox session={session} coach={coach} label={coachLabel}>
                 <div className="coach-text coach-won">
@@ -210,7 +228,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
               </CoachBox>
             </div>
           ) : (
-            <DemoDeck key={at} stage={stage} scene={scene} />
+            <MovesDeck key={at} stage={stage} scene={scene} finish={t('Nice copying! You can go on, or copy it again.', '跟得真好！可以继续，也可以再做一遍。')} />
           )}
         </CubeStage>
 
@@ -230,6 +248,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                 </p>
               ))}
               {slide.extra === 'sizes' && <SizeRuler xray={xray} />}
+              {slide.extra === 'level' && <LevelFigure />}
               {task?.kind === 'quiz' && <Quiz key={at} task={task} onWin={win} />}
               {task?.kind === 'goggles' && (
                 <p className={cx('todo', won && 'todo-done')}>
@@ -237,6 +256,19 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                     ? t('Goggles on. Every size has its color.', '眼镜戴上了。每种厚度都有了自己的颜色。')
                     : t('Press the X-ray button in the corner of the blue board.', '按一下蓝色画板角上的“透视”按钮。')}
                 </p>
+              )}
+              {own && (
+                <>
+                  <p className={cx('todo', won && 'todo-done')}>
+                    {won ? <CheckIcon /> : <HandIcon />}{' '}
+                    {won
+                      ? t('Done! You can go on, or try again.', '完成了！可以继续，也可以再试一次。')
+                      : t('Copy each move on your own cube, then press Done.', '在你自己的魔方上照着转，每做好一步就按“做好了”。')}
+                  </p>
+                  <button type="button" className="chip-toggle" onClick={() => setOwnAt(-1)}>
+                    {t('Use the cube on the screen instead', '改用屏幕上的魔方')}
+                  </button>
+                </>
               )}
               {session && (
                 <>
@@ -249,6 +281,19 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                   <button type="button" className={cx('chip-toggle', arrows && 'chip-toggle-on')} aria-pressed={arrows} onClick={() => settings.set({ arrows: !arrows })}>
                     <ArrowHintIcon /> {arrows ? t('Arrow hints on', '箭头提示：开') : t('Arrow hints off', '箭头提示：关')}
                   </button>
+                  {task?.kind === 'follow' && (
+                    <button type="button" className="btn btn-blue own-cube" onClick={() => setOwnAt(at)}>
+                      <HandIcon /> {t('Use my own cube instead', '改用我自己的魔方')}
+                    </button>
+                  )}
+                  {task?.kind === 'practice' && lesson.step && (
+                    <p className="own-cube-link">
+                      <HandIcon /> {t('Got your own cube?', '手里有自己的魔方？')}{' '}
+                      <a href={href.fix} onClick={() => fixProgress.set({ step: lesson.step! })}>
+                        {t(`Do step ${lesson.step} on it, with “Fix my cube”`, `用“还原我的魔方”在它上面做第 ${lesson.step} 步`)}
+                      </a>
+                    </p>
+                  )}
                 </>
               )}
               {slide.tip && <Note>{slide.tip}</Note>}

@@ -71,11 +71,11 @@ export function Note({ children }: { children: ReactNode }) {
 
 export type CapState = 'idle' | 'next' | 'now' | 'done';
 
-export function Cap({ move, state = 'idle', small, onClick }: { move: string; state?: CapState; small?: boolean; onClick?: () => void }) {
+export function Cap({ move, state = 'idle', small, big, onClick }: { move: string; state?: CapState; small?: boolean; big?: boolean; onClick?: () => void }) {
   const lang = useLang();
   const words = moveWordsIn(move, lang);
   const prime = move.endsWith("'");
-  const className = cx('cap', prime && 'cap-prime', /^[xyz]/.test(move) && 'cap-whole', small && 'cap-small', `cap-${state}`);
+  const className = cx('cap', prime && 'cap-prime', /^[xyz]/.test(move) && 'cap-whole', small && 'cap-small', big && 'cap-big', `cap-${state}`);
   const face = (
     <>
       <span>{move[0]}</span>
@@ -138,6 +138,45 @@ export function SizeRuler({ xray }: { xray: boolean }) {
         <span>{t('thickness in millimeters', '厚度（毫米）')}</span>
         <span>{t('roof', '顶层')}</span>
       </figcaption>
+    </figure>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// "Level": seen from the side, a piece and the center below it line up, or make a step
+
+function LevelPair({ level }: { level: boolean }) {
+  const shift = level ? 0 : 13;
+  return (
+    <svg viewBox="0 0 120 104" width="120" height="104" aria-hidden="true">
+      <rect x={22 + shift} y="8" width="62" height="40" rx="5" fill="var(--gold)" stroke="var(--ink)" strokeWidth="3" />
+      <rect x="22" y="52" width="62" height="40" rx="5" fill="var(--gold-pale)" stroke="var(--ink)" strokeWidth="3" />
+      {level ? (
+        <path d="M90 2v96" stroke="var(--good)" strokeWidth="3" strokeDasharray="6 5" />
+      ) : (
+        <path d={`M${84 + shift} 50h${-shift}`} stroke="var(--marker)" strokeWidth="5" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
+/** Two little side views: a piece level with the center below it, and one that makes a step. */
+export function LevelFigure() {
+  const t = useT();
+  return (
+    <figure className="level">
+      <div className="level-pair level-yes">
+        <LevelPair level />
+        <figcaption>
+          <b>{t('Level', '平齐')}</b> {t('No step between them', '中间没有台阶')}
+        </figcaption>
+      </div>
+      <div className="level-pair level-no">
+        <LevelPair level={false} />
+        <figcaption>
+          <b>{t('Not level', '不平齐')}</b> {t('A step sticks out', '有一个台阶凸出来')}
+        </figcaption>
+      </div>
     </figure>
   );
 }

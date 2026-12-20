@@ -7,10 +7,10 @@ import { chime, wake } from '../lib/sound';
 import { fixProgress, reducedMotion, settings, useStore } from '../lib/store';
 import { href } from '../router';
 import type { Stage } from '../view/Stage';
-import { Confetti, Note, StepCube, cx } from '../ui/bits';
+import { Confetti, LevelFigure, Note, StepCube, cx } from '../ui/bits';
 import { CubeStage } from '../ui/CubeStage';
-import { DemoDeck } from '../ui/decks';
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, EyeIcon, RestartIcon, StarIcon, StepForwardIcon } from '../ui/icons';
+import { MovesDeck } from '../ui/copy';
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, EyeIcon, HandIcon, RestartIcon, StarIcon } from '../ui/icons';
 import { Rich } from '../ui/rich';
 
 /** Step number of the "solved" screen, after the eight steps. */
@@ -183,7 +183,12 @@ export function FixPage() {
 
       <div className="lesson-grid">
         <CubeStage stage={stage} onReady={setStage} sheet={sheet} homeView={scene.view ?? 'home'}>
-          <DemoDeck key={`${at}-${pick ?? 'goal'}`} stage={stage} scene={scene} />
+          <MovesDeck
+            key={`${at}-${pick ?? 'goal'}`}
+            stage={stage}
+            scene={scene}
+            finish={t('Look at your cube again, and tap what it looks like now.', '再看看你的魔方，然后点一下它现在的样子。')}
+          />
         </CubeStage>
 
         <article className="notebook">
@@ -205,6 +210,7 @@ export function FixPage() {
               <p className="fix-ask">
                 <Rich text={fix.ask} />
               </p>
+              {fix.figure === 'level' && <LevelFigure />}
               <div className="fix-looks" role="group" aria-label={t('What your cube looks like', '你的魔方是什么样子')}>
                 {fix.looks.map((l, i) => (
                   <button
@@ -231,10 +237,10 @@ export function FixPage() {
                   ))}
                   {look.scene && (
                     <p className="fix-copy">
-                      <StepForwardIcon />{' '}
+                      <HandIcon />{' '}
                       {t(
-                        'Press this button under the cube to see one move at a time. Copy each move on your cube.',
-                        '按魔方下面的这个按钮，一次看一步。每一步都在你的魔方上照着转。',
+                        'Press “Copy it on my cube” under the cube. It shows one move at a time and waits while you do it.',
+                        '按魔方下面的“用我的魔方跟着做”。它一次只出一步，等你做好了再继续。',
                       )}
                     </p>
                   )}

@@ -10,7 +10,7 @@ import { PACE_MS, type Settings, settings, useStore } from '../lib/store';
 import { Player } from '../view/Player';
 import type { Stage } from '../view/Stage';
 import { AlgStrip, Cap, cx } from './bits';
-import { CubeTurnIcon, PauseIcon, PlayIcon, RestartIcon, StepBackIcon, StepForwardIcon, UndoIcon, WandIcon } from './icons';
+import { CubeTurnIcon, HandIcon, PauseIcon, PlayIcon, RestartIcon, StepBackIcon, StepForwardIcon, UndoIcon, WandIcon } from './icons';
 
 const PACES: Settings['pace'][] = ['slow', 'normal', 'fast'];
 
@@ -32,7 +32,7 @@ export function PaceSwitch() {
 // ---------------------------------------------------------------------------
 // Watching: play an example through, one move at a time
 
-export function DemoDeck({ stage, scene }: { stage: Stage | null; scene: Scene }) {
+export function DemoDeck({ stage, scene, onCopy }: { stage: Stage | null; scene: Scene; onCopy?: () => void }) {
   const groups = useMemo(() => sceneMoves(scene), [scene]);
   const moves = useMemo(() => groups.flatMap((g) => g.moves), [groups]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -110,6 +110,14 @@ export function DemoDeck({ stage, scene }: { stage: Stage | null; scene: Scene }
         </p>
         <PaceSwitch />
       </div>
+      {onCopy && (
+        <div className="deck-copy">
+          <button type="button" className="btn btn-blue" onClick={onCopy}>
+            <HandIcon /> {t('Copy it on my cube', '用我的魔方跟着做')}
+          </button>
+          <span>{t('One move at a time. It waits for you.', '一次一步，它会等你做好。')}</span>
+        </div>
+      )}
     </div>
   );
 }

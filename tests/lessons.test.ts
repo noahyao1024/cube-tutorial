@@ -7,6 +7,7 @@ import { CASES, STORY } from '../src/courses/mirror/cases';
 import { FIX_READY_SCENE, FIX_STEPS } from '../src/courses/mirror/fix';
 import { MIRROR_LESSONS } from '../src/courses/mirror/lessons';
 import { sceneStart, sceneMoves } from '../src/courses/scene';
+import type { Scene } from '../src/courses/types';
 
 describe('mirror cube lessons', () => {
   it('every scene has a valid start, valid moves and valid piece names', () => {
@@ -61,6 +62,8 @@ describe('fix my cube guide', () => {
           expect(look.scene).toBeUndefined();
           continue;
         }
+        // In the last step the floor looks broken on purpose until the end. Checked below.
+        if (step.stage === 'twist') continue;
         expect(look.scene, `${step.stage}/${look.id}`).toBeDefined();
         const start = sceneStart(look.scene);
         expect(levelOf(start), `${step.stage}/${look.id} start`).toBe(i);
@@ -72,9 +75,22 @@ describe('fix my cube guide', () => {
     });
   });
 
-  it('the getting-ready cube is mixed and the last example ends solved', () => {
+  it('the getting-ready cube is mixed', () => {
     expect(levelOf(sceneStart(FIX_READY_SCENE))).toBe(0);
-    const twist = FIX_STEPS[FIX_STEPS.length - 1].looks[0].scene!;
-    expect(sceneStart(twist).apply(sceneMoves(twist).flatMap((g) => g.moves)).isSolved()).toBe(true);
+  });
+
+  it('the last step goes corner by corner, each example picking up where the one before ends, and ends solved', () => {
+    const twist = FIX_STEPS[FIX_STEPS.length - 1];
+    expect(twist.looks.map((l) => l.id)).toEqual(['first', 'next', 'last']);
+    const [first, next, last] = twist.looks.map((l) => l.scene!);
+    const end = (scene: Scene) => sceneStart(scene).apply(sceneMoves(scene).flatMap((g) => g.moves));
+    expect(levelOf(sceneStart(first))).toBe(7);
+    expect(sceneStart(next).serialize()).toBe(end(first).serialize());
+    expect(sceneStart(last).serialize()).toBe(end(next).serialize());
+    expect(end(last).isSolved()).toBe(true);
+    for (const scene of [first, next, last]) {
+      expect(sceneMoves(scene).length).toBeGreaterThan(0);
+      resolvePieces(scene.glow, sceneStart(scene));
+    }
   });
 });

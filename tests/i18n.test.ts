@@ -146,15 +146,17 @@ describe('Chinese coach words', () => {
     for (const text of seen) expect(englishIn(phrase(text, 'zh')), text).toEqual([]);
   });
 
-  it('every named group of moves in the lessons and the guide has a Chinese label', () => {
+  it('every label, hint and question on the moves in the lessons and the guide has Chinese', () => {
     const scenes: Scene[] = [];
     for (const lesson of MIRROR_LESSONS) for (const slide of lesson.slides) if (slide.scene) scenes.push(slide.scene);
     for (const step of FIX_STEPS) {
       scenes.push(step.goalScene);
       for (const look of step.looks) if (look.scene) scenes.push(look.scene);
     }
-    const labels = new Set(scenes.flatMap((s) => sceneMoves(s).map((g) => g.label ?? '')).filter(Boolean));
-    expect([...labels].filter((label) => !hasPhrase(label))).toEqual([]);
+    const groups = scenes.flatMap((s) => sceneMoves(s));
+    const texts = new Set(groups.flatMap((g) => [g.label, g.hint, g.until]).filter((t): t is string => !!t));
+    expect([...texts].filter((text) => !hasPhrase(text))).toEqual([]);
+    for (const text of texts) expect(englishIn(phrase(text, 'zh')), text).toEqual([]);
   });
 
   it('keeps the ×N count on repeated moves', () => {

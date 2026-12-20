@@ -1,6 +1,6 @@
 import { invertAlg } from '../../cube/notation';
 import type { Lesson } from '../types';
-import { FLOOR, MID_EDGES, RIGHTY, ROOF_CORNERS, ROOF_EDGES, THIN_CORNERS, THIN_TILES, WALLS, WILD, after, demo, story } from './scenes';
+import { FLOOR, MID_EDGES, ROOF_CORNERS, ROOF_EDGES, ROOF_TRICK, SEND_LEFT, SEND_RIGHT, THIN_CORNERS, THIN_TILES, WALLS, WILD, after, demo, story } from './scenes';
 
 export const MIRROR_LESSONS: Lesson[] = [
   {
@@ -124,7 +124,7 @@ export const MIRROR_LESSONS: Lesson[] = [
       },
       {
         title: 'Your turn: the Righty Move',
-        body: ["Four turns in a row: `R U R' U'`.", 'Swipe the cube with your finger or mouse, or tap the letter buttons.'],
+        body: ["Four turns in a row: `R U R' U'`.", 'Do it on the cube on the screen, or on your own cube in your hands.'],
         tip: 'Say it out loud: right up, top left, right down, top right.',
         scene: {},
         task: { kind: 'follow', name: 'Righty Move', alg: "R U R' U'" },
@@ -221,6 +221,7 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'Match the side wall',
         body: ['Every tile has a side wall. Look at the center just below it.', 'Turn the top until the wall and that center are **level**: the same thickness, with no step between them.'],
+        extra: 'level',
         scene: demo('crossAll', 0, 1, { view: 'front' }),
       },
       {
@@ -271,12 +272,12 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'Righty Move',
         body: ["Now the Righty Move: `R U R' U'`.", 'The corner drops into the floor.'],
-        scene: demo('cornerPark', 1, 1, { alg: [RIGHTY] }),
+        scene: demo('cornerPark', 1, 1),
       },
       {
         title: 'Not in yet? Again!',
         body: ['Sometimes the corner goes in twisted. Do not worry.', 'Keep doing the Righty Move until it sits flat. It takes 1, 3 or 5 goes.'],
-        scene: demo('cornerThree', 0, 1, { alg: [RIGHTY, RIGHTY, RIGHTY] }),
+        scene: demo('cornerThree', 0, 1),
       },
       {
         title: 'A corner stuck in the floor',
@@ -311,27 +312,18 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'Line it up',
         body: ["Turn the top until the edge's wall is level with the center below it.", 'Hold the cube so that center faces you.'],
+        extra: 'level',
         scene: demo('middleAlign', 0, 1),
       },
       {
         title: 'Send it right',
         body: ['Its top side matches the wall on the **right**, so it goes right.', 'Push it away and lift the corner, then tuck both back in.'],
-        scene: demo('middleAlign', 1, 1, {
-          alg: [
-            { label: 'Away and up', moves: "U R U' R'" },
-            { label: 'Tuck it in', moves: "U' F' U F" },
-          ],
-        }),
+        scene: demo('middleAlign', 1, 1, { alg: SEND_RIGHT }),
       },
       {
         title: 'Send it left',
         body: ['When the top side matches the **left** wall, use the same idea in a mirror.'],
-        scene: demo('middleLeft', 0, 1, {
-          alg: [
-            { label: 'Away and up', moves: "U' L' U L" },
-            { label: 'Tuck it in', moves: "U F U' F'" },
-          ],
-        }),
+        scene: demo('middleLeft', 0, 1, { alg: SEND_LEFT }),
       },
       {
         title: 'A stuck edge',
@@ -361,12 +353,12 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'A line across the roof',
         body: ['One trick does this whole step: `F`, then the Righty Move, then `F\'`.', 'If two flat edges make a line, turn the top so the line goes **left to right**. Then do the trick.'],
-        scene: demo('roofLine', 0, 1, { alg: [{ moves: 'F' }, RIGHTY, { moves: "F'" }], view: 'top', glow: ['@UL', '@UR'] }),
+        scene: demo('roofLine', 0, 1, { alg: ROOF_TRICK, view: 'top', glow: ['@UL', '@UR'] }),
       },
       {
         title: 'A corner shape',
         body: ['If two flat edges make a corner shape, turn the top so they are at the **back** and the **left**.', 'Do the trick, and you get a line.'],
-        scene: demo('roofBend', 0, 1, { alg: [{ moves: 'F' }, RIGHTY, { moves: "F'" }], view: 'top', glow: ['@UB', '@UL'] }),
+        scene: demo('roofBend', 0, 1, { alg: ROOF_TRICK, view: 'top', glow: ['@UB', '@UL'] }),
       },
       {
         title: 'Nothing flat at all',
@@ -396,6 +388,7 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'Count the matches',
         body: ['Turn the top slowly and count how many roof edges match their wall.', 'You can always find **two** that match. Sometimes all four!'],
+        extra: 'level',
         scene: demo('edgesCount', 0, 1, { glow: ROOF_EDGES }),
       },
       {

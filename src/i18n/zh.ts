@@ -21,6 +21,11 @@ export const PHRASES_ZH: Record<string, string> = {
   'Away and up': '推开抬起',
   'Tuck it in': '塞回去',
 
+  // Questions about the learner's own cube, asked while copying a trick onto it.
+  'Is the corner sitting flat in the floor now?': '角块现在平平地落进底层了吗？',
+  'Is the front-right corner lying flat on top now?': '右前方的角块现在平躺在顶上了吗？',
+  'Are all four roof corners home now? Twisted is fine.': '四个顶层角块现在都到家了吗？歪着也没关系。',
+
   // Getting ready
   'Roof on top': '顶层朝上',
   'Hold the cube with the thick center on top.': '拿好魔方，让厚中心块朝上。',
