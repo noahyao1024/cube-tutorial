@@ -1,44 +1,6 @@
 import { invertAlg } from '../../cube/notation';
-import type { AlgPart, Lesson, Scene } from '../types';
-import { CASES, STORY } from './cases';
-
-type CaseName = keyof typeof CASES;
-
-/** A scene from a generated example: start `skip` parts in, play the next `count` parts. */
-function demo(name: CaseName, skip = 0, count = 1, extra: Partial<Scene> = {}): Scene {
-  const c = CASES[name];
-  return {
-    state: c.state,
-    setup: c.parts
-      .slice(0, skip)
-      .map((p) => p.moves)
-      .join(' '),
-    alg: c.parts.slice(skip, skip + count).map((p): AlgPart => ({ label: p.title, moves: p.moves })),
-    glow: c.pieces,
-    ...extra,
-  };
-}
-
-/** The position after an example has been played to the end. */
-const after = (name: CaseName, extra: Partial<Scene> = {}): Scene => ({
-  state: CASES[name].state,
-  setup: CASES[name].parts.map((p) => p.moves).join(' '),
-  ...extra,
-});
-
-const story = (level: number, extra: Partial<Scene> = {}): Scene => ({ state: STORY.states[level], ...extra });
-
-const WILD = "R U' F2 L D' R' B U2 F' L2";
-
-const THIN_TILES = ['DF', 'DR', 'DB', 'DL'];
-const THIN_CORNERS = ['DFR', 'DFL', 'DBR', 'DBL'];
-const MID_EDGES = ['FR', 'FL', 'BR', 'BL'];
-const ROOF_EDGES = ['UF', 'UR', 'UB', 'UL'];
-const ROOF_CORNERS = ['UFR', 'UFL', 'UBR', 'UBL'];
-const FLOOR = ['D', ...THIN_TILES, ...THIN_CORNERS];
-const WALLS = ['F', 'R', 'B', 'L'];
-
-const RIGHTY: AlgPart = { label: 'Righty Move', moves: "R U R' U'" };
+import type { Lesson } from '../types';
+import { FLOOR, MID_EDGES, RIGHTY, ROOF_CORNERS, ROOF_EDGES, THIN_CORNERS, THIN_TILES, WALLS, WILD, after, demo, story } from './scenes';
 
 export const MIRROR_LESSONS: Lesson[] = [
   {

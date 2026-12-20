@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { lessonById } from './courses/mirror/lessons';
 import { settings, useStore } from './lib/store';
 import { CoursePage } from './pages/Course';
+import { FixPage } from './pages/Fix';
 import { HomePage } from './pages/Home';
 import { LessonPage } from './pages/Lesson';
 import { PlaygroundPage } from './pages/Playground';
@@ -30,7 +31,7 @@ export function App() {
           <a className={cx(route.page === 'home' && 'here')} href={href.home}>
             Cubes
           </a>
-          <a className={cx((route.page === 'course' || route.page === 'lesson') && 'here')} href={href.course}>
+          <a className={cx((route.page === 'course' || route.page === 'lesson' || route.page === 'fix') && 'here')} href={href.course}>
             Mirror cube
           </a>
           <a className={cx(route.page === 'play' && 'here')} href={href.play}>
@@ -46,6 +47,7 @@ export function App() {
       {route.page === 'home' && <HomePage />}
       {route.page === 'course' && <CoursePage />}
       {route.page === 'play' && <PlaygroundPage />}
+      {route.page === 'fix' && <FixPage />}
       {lesson && <LessonPage key={lesson.id} lesson={lesson} />}
 
       <footer className="foot">

@@ -7,7 +7,7 @@ import { tick, wake } from '../lib/sound';
 import { progress, reducedMotion, useStore } from '../lib/store';
 import { href } from '../router';
 import type { Stage } from '../view/Stage';
-import { PlanCube, PlanPyramid, SizeBars, StepCube } from '../ui/bits';
+import { Mira, PlanCube, PlanPyramid, SizeBars, StepCube } from '../ui/bits';
 import { CubeStage } from '../ui/CubeStage';
 import { ArrowRightIcon, GogglesIcon, PlayIcon, ShuffleIcon, WandIcon } from '../ui/icons';
 
@@ -94,6 +94,14 @@ export function HomePage() {
               See all 10 lessons
             </a>
           </div>
+          <a className="hero-fix" href={href.fix}>
+            <Mira size={44} />
+            <span>
+              <b>Got a mixed-up cube at home?</b>
+              <span>Fix it with me, one step at a time.</span>
+            </span>
+            <ArrowRightIcon />
+          </a>
           <p className="hero-sizes">
             <SizeBars height={30} />
             <span>

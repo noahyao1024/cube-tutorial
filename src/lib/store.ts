@@ -57,4 +57,7 @@ export const markDone = (course: string, lesson: string): void => {
   progress.set({ done: { ...progress.get().done, [`${course}/${lesson}`]: true } });
 };
 
+/** Where the learner is in "Fix my cube": 0 getting ready, 1–8 the steps, 9 solved. */
+export const fixProgress = createStore<{ step: number }>('cubelab.fix.v1', { step: 0 });
+
 export const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
