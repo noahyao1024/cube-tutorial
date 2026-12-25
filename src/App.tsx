@@ -77,7 +77,7 @@ export function App() {
 
       <footer className="foot">
         <Logo />
-        <p>{t('Learn to solve cubes, one turn at a time. Works on computers, tablets and phones.', '一次转一下，学会还原魔方。电脑、平板和手机都能用。')}</p>
+        <p>{t('Learn to solve cubes, one turn at a time. Works on computers, tablets and phones, and after the first visit also without internet.', '一次转一下，学会还原魔方。电脑、平板和手机都能用。打开过一次以后，没有网络也能用。')}</p>
       </footer>
     </>
   );
