@@ -1,6 +1,6 @@
 import { invertAlg } from '../../cube/notation';
 import type { Lesson } from '../types';
-import { FLOOR, MID_EDGES, ROOF_CORNERS, ROOF_EDGES, ROOF_TRICK, SEND_LEFT, SEND_RIGHT, THIN_CORNERS, THIN_TILES, WALLS, WILD, after, demo, story } from './scenes';
+import { FLOOR, HOLD, MID_EDGES, RIGHTY, ROOF_CORNERS, ROOF_EDGES, ROOF_TRICK, SEND_LEFT, SEND_RIGHT, THIN_CORNERS, THIN_TILES, WALLS, WILD, after, demo, story } from './scenes';
 
 export const MIRROR_LESSONS: Lesson[] = [
   {
@@ -180,7 +180,7 @@ export const MIRROR_LESSONS: Lesson[] = [
       },
       {
         title: 'A tile in the middle layer',
-        body: ['The glowing tile is in the middle layer.', 'Turn the side it sits on, and it swings up next to the tower.'],
+        body: ['The glowing tile is in the middle layer. It touches two walls, and its **flat side** shows on one of them.', 'Turn the **other** wall, and it swings up flat next to the tower.'],
         scene: demo('towerLift'),
       },
       {
@@ -220,14 +220,14 @@ export const MIRROR_LESSONS: Lesson[] = [
       },
       {
         title: 'Match the side wall',
-        body: ['Every tile has a side wall. Look at the center just below it.', 'Turn the top until the wall and that center are **level**: the same thickness, with no step between them.'],
+        body: ['Every tile has a side wall. Look at the center just below it. Here both are glowing.', 'Turn the top until the wall and that center are **level**: the same thickness, with no step between them.'],
         extra: 'level',
-        scene: demo('crossAll', 0, 1, { view: 'front' }),
+        scene: demo('crossAll', 0, 1, { view: 'front', glow: ['DF', 'F'] }),
       },
       {
         title: 'Send it down',
         body: ['Now turn that side **twice**. The tile drops to the floor.'],
-        scene: demo('crossAll', 1, 1, { view: 'front' }),
+        scene: demo('crossAll', 1, 1, { view: 'front', glow: ['DF', 'F'] }),
       },
       {
         title: 'Three more',
@@ -256,7 +256,7 @@ export const MIRROR_LESSONS: Lesson[] = [
     slides: [
       {
         title: 'Finish the floor',
-        body: ['Four thin corners are still missing from the floor.', 'When they are in, the whole bottom layer is one solid slab.'],
+        body: ['Four thin corners are still missing from the floor.', 'When they are in, the whole bottom layer is one solid slab, with smooth walls all around.'],
         scene: story(3, { glow: THIN_CORNERS, view: 'below' }),
       },
       {
@@ -266,8 +266,12 @@ export const MIRROR_LESSONS: Lesson[] = [
       },
       {
         title: 'Park it above its home',
-        body: ["A corner's home is between the two walls that match its sides.", 'Turn the top until the corner sits right **above** its home. Hold the cube so that spot is at the **front-right**.'],
-        scene: demo('cornerPark', 0, 1),
+        body: [
+          'This corner stands up: its thin side is on a wall. Look at its **other** wall.',
+          'Turn the top until that wall is **level** with the center of that side. The center is glowing too. Now the corner is right above its home. Hold that spot at the **front-right**.',
+        ],
+        extra: 'level',
+        scene: demo('cornerPark', 0, 1, { glow: ['DFR', 'F'], hold: HOLD.standingCorner }),
       },
       {
         title: 'Righty Move',
@@ -276,13 +280,24 @@ export const MIRROR_LESSONS: Lesson[] = [
       },
       {
         title: 'Not in yet? Again!',
-        body: ['Sometimes the corner goes in twisted. Do not worry.', 'Keep doing the Righty Move until it sits flat. It takes 1, 3 or 5 goes.'],
-        scene: demo('cornerThree', 0, 1),
+        body: ['Sometimes the corner goes in twisted. Do not worry.', 'Keep doing the Righty Move until it sits flat. It can take up to 5 goes.'],
+        scene: demo('cornerFive', 0, 1),
+      },
+      {
+        title: 'A corner lying flat',
+        body: [
+          'This corner lies flat: its thin side is on top, so you cannot see where its home is.',
+          'Hold it above any floor spot that is not done yet, and do the Righty Move **twice**. Now it stands up, and you can find its home.',
+        ],
+        scene: demo('cornerThree', 0, 1, { alg: [RIGHTY, RIGHTY], hold: HOLD.openSpot }),
       },
       {
         title: 'A corner stuck in the floor',
-        body: ['This thin corner is in the floor already, but twisted or in the wrong spot.', 'Hold it at the front-right and do one Righty Move. It pops up to the roof. Then put it in properly.'],
-        scene: demo('cornerPop', 0, 9),
+        body: [
+          'A thin corner can be in the floor already, but twisted or in the wrong spot. Slide a finger along the walls: a **bump** means it is not home.',
+          'Hold it at the front-right and do one Righty Move. It pops up to the roof. Then put it in properly.',
+        ],
+        scene: demo('cornerPop'),
       },
       {
         title: 'Your turn',
@@ -313,22 +328,23 @@ export const MIRROR_LESSONS: Lesson[] = [
         title: 'Line it up',
         body: ["Turn the top until the edge's wall is level with the center below it.", 'Hold the cube so that center faces you.'],
         extra: 'level',
-        scene: demo('middleAlign', 0, 1),
+        scene: demo('middleAlign', 0, 1, { glow: ['FR', 'F'] }),
       },
       {
         title: 'Send it right',
         body: ['Its top side matches the wall on the **right**, so it goes right.', 'Push it away and lift the corner, then tuck both back in.'],
-        scene: demo('middleAlign', 1, 1, { alg: SEND_RIGHT }),
+        scene: demo('middleAlign', 1, 1, { alg: SEND_RIGHT, hold: HOLD.levelEdge }),
       },
       {
         title: 'Send it left',
         body: ['When the top side matches the **left** wall, use the same idea in a mirror.'],
-        scene: demo('middleLeft', 0, 1, { alg: SEND_LEFT }),
+        tip: 'Not sure if it goes left or right? Try one, then slide a finger across the walls. A bump? Take it out again (the next page shows how), then send it to the right.',
+        scene: demo('middleLeft', 0, 1, { alg: SEND_LEFT, hold: HOLD.levelEdge }),
       },
       {
         title: 'A stuck edge',
         body: ['Is an edge in the middle layer, but flipped or in the wrong spot?', 'Hold it at the front-right and do the “send it right” moves. It pops out to the roof. Then put it in properly.'],
-        scene: demo('middlePop', 0, 9),
+        scene: demo('middlePop'),
       },
       {
         title: 'Your turn',
@@ -363,7 +379,7 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'Nothing flat at all',
         body: ['No flat edges? Do the trick from any side to get the corner shape.', 'Then carry on: corner, line, cross.'],
-        scene: demo('roofDot', 0, 9, { view: 'top', glow: ['U'] }),
+        scene: demo('roofDot', 0, 9, { view: 'top', glow: ['U'], hold: HOLD.anyWall }),
       },
       {
         title: 'Your turn',
@@ -394,12 +410,12 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'Two next to each other',
         body: ['Hold the cube so the two matching edges are at the **back** and the **right**.', 'These moves swap the other two. One more turn of the top, and all four match.'],
-        scene: demo('edgesSwap', 0, 2, { glow: ['@UF', '@UL'] }),
+        scene: demo('edgesSwap', 0, 2, { glow: ['@UF', '@UL'], hold: HOLD.twoLevelEdges }),
       },
       {
         title: 'Two across from each other',
         body: ['Are the two matching edges opposite each other? Do the moves once from any side.', 'Then count again. Now the matching two are neighbors.'],
-        scene: demo('edgesAcross', 0, 9, { glow: ROOF_EDGES }),
+        scene: demo('edgesAcross', 0, 9, { glow: ROOF_EDGES, hold: HOLD.anyWall }),
       },
       {
         title: 'Your turn',
@@ -423,23 +439,23 @@ export const MIRROR_LESSONS: Lesson[] = [
       },
       {
         title: 'Is a corner home?',
-        body: ['A corner is home when its three sizes match the three centers around it, even if it is twisted.', 'The goggles help: its three colors match the roof and the two walls it touches.'],
+        body: ['Every roof corner has one thick side. When its **other two** sides are as thick as the two centers next to it, it is home, even if it is twisted.', 'The goggles help: its three colors match the roof and the two walls it touches.'],
         scene: demo('cornersOnce', 0, 0),
       },
       {
         title: 'Shuffle the other three',
         body: ['Hold the home corner at the **front-right**.', 'These moves leave it alone and make the other three trade places.'],
-        scene: demo('cornersOnce', 0, 1),
+        scene: demo('cornersOnce', 0, 1, { hold: HOLD.homeCorner }),
       },
       {
         title: 'Still not right? Again',
         body: ['Sometimes the three corners need to go round twice.'],
-        scene: demo('cornersTwice', 0, 2),
+        scene: demo('cornersTwice', 0, 2, { hold: HOLD.homeCorner }),
       },
       {
         title: 'No corner is home',
         body: ['Do the moves once from any side. Then look again: one corner will be home.'],
-        scene: demo('cornersNone', 0, 9),
+        scene: demo('cornersNone', 0, 9, { hold: HOLD.anyWall }),
       },
       {
         title: 'Your turn',
@@ -464,22 +480,22 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'Twist the front-right corner',
         body: ['Hold a twisted corner at the **front-right** of the roof.', 'Repeat the Down Move until that corner lies flat on top. It takes 2 or 4 goes.'],
-        scene: demo('twistTwo', 0, 1),
+        scene: demo('twistTwo', 0, 1, { glow: ['@UFR'], hold: HOLD.twistedCorner }),
       },
       {
         title: 'Do not panic',
         body: ['Look! The floor seems broken now. That is normal.', 'Do **not** turn the whole cube. Turn **only the top** to bring the next twisted corner to the front-right.'],
-        scene: demo('twistTwo', 1, 1),
+        scene: demo('twistTwo', 1, 1, { hold: HOLD.keep }),
       },
       {
         title: 'Twist again',
         body: ['Same trick, same spot, until this corner is flat too.', 'Watch the floor fix itself on the last turn.'],
-        scene: demo('twistTwo', 2, 1),
+        scene: demo('twistTwo', 2, 1, { glow: ['@UFR'], hold: HOLD.keep }),
       },
       {
         title: 'One last turn',
         body: ['Turn the top until every wall is level.', 'Smooth on all six sides. Solved!'],
-        scene: demo('twistTwo', 3, 1),
+        scene: demo('twistTwo', 3, 1, { glow: [], hold: HOLD.keep }),
       },
       {
         title: 'Your turn',

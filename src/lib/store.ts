@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { CopyStep } from '../courses/copy';
 import { type Lang, detectLang } from './lang';
 
 export interface Store<T> {
@@ -61,7 +62,24 @@ export const markDone = (course: string, lesson: string): void => {
   progress.set({ done: { ...progress.get().done, [`${course}/${lesson}`]: true } });
 };
 
-/** Where the learner is in "Fix my cube": 0 getting ready, 1–8 the steps, 9 solved. */
-export const fixProgress = createStore<{ step: number }>('cubelab.fix.v1', { step: 0 });
+/**
+ * Where the learner is in "Fix my cube". Saved after every move: their real cube is halfway through a trick,
+ * and a phone may drop the page while the screen is off.
+ */
+export interface FixPlace {
+  /** 0 getting ready, 1–8 the steps, 9 solved. */
+  step: number;
+  /** What their cube looked like: the id of the answer they tapped. */
+  look: string | null;
+  /** Copying onto their own cube, not just watching. Stays on from one example to the next. */
+  own: boolean;
+  /** How far they are in copying this example. */
+  copy: CopyStep | null;
+}
+
+export const fixProgress = createStore<FixPlace>('cubelab.fix.v1', { step: 0, look: null, own: false, copy: null });
+
+/** Go to the start of a step. */
+export const fixAt = (step: number): void => fixProgress.set({ step, look: null, copy: null });
 
 export const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

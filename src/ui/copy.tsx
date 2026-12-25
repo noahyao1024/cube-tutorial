@@ -4,11 +4,12 @@
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { invertMove, isHalfTurn, isRotation } from '../cube/notation';
-import { ALL_PIECES, resolvePieces } from '../cube/pieces';
+import { ALL_PIECES, pieceKind, resolvePieces } from '../cube/pieces';
 import { CopyPlan, type CopyStep } from '../courses/copy';
 import { sceneMoves, sceneStart } from '../courses/scene';
 import type { Scene } from '../courses/types';
 import { moveWordsIn, phrase, useLang, useT } from '../i18n';
+import { useAwake } from '../lib/awake';
 import { chime, tick, wake } from '../lib/sound';
 import { hush, speak, useCanSpeak } from '../lib/speech';
 import { PACE_MS, reducedMotion, settings, useStore } from '../lib/store';
@@ -27,35 +28,47 @@ interface CopyProps {
   onFinish?: () => void;
   /** Said on the "all done" card. */
   finish?: string;
+  /** What comes next, on the "all done" card, in place of the usual buttons. It is given the Back button to place. */
+  after?: (back: ReactNode) => ReactNode;
+  /** Where to begin: a place saved with `onStep`. */
+  from?: CopyStep | null;
+  /** Called with every new step. */
+  onStep?: (step: CopyStep) => void;
 }
 
-export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) {
+export function CopyDeck({ stage, scene, onExit, onFinish, finish, after, from, onStep }: CopyProps) {
   const lang = useLang();
   const t = useT();
   const { pace, voice } = useStore(settings);
   const canSpeak = useCanSpeak(lang);
   const groups = useMemo(() => sceneMoves(scene), [scene]);
   const plan = useMemo(() => new CopyPlan(groups), [groups]);
-  const [step, setStep] = useState<CopyStep>({ kind: 'ready' });
+  const [step, setStep] = useState<CopyStep>(() => (from && plan.has(from) ? from : { kind: 'ready' }));
   /** Rounds done beyond the example's own, for "round 4" when the example only had three. */
   const [extra, setExtra] = useState({ run: -1, n: 0 });
   const [oops, setOops] = useState(false);
   const copier = useRef<Copier | null>(null);
-  const finished = useRef(false);
+  const finished = useRef(step.kind === 'done');
   const root = useRef<HTMLDivElement>(null);
-  const glowing = (scene.glow?.length ?? 0) > 0;
+  // A glowing center is only there to compare with: it is not a piece to find.
+  const glowing = useMemo(() => resolvePieces(scene.glow, sceneStart(scene)).filter((i) => pieceKind(i) !== 'center').length, [scene]);
+  useAwake();
 
   // Keep the turning cube and the buttons in view: when copying starts (also when it was started
   // from the notebook further down the page, as on a phone), and when the panel grows or shrinks.
   useEffect(() => {
-    const box = root.current?.closest('.stage');
-    if (!box) return;
-    const r = box.getBoundingClientRect();
-    const high = window.innerHeight;
-    if (r.top >= 0 && r.bottom <= high) return;
-    // When it all fits, scroll just enough to show it all. When it does not, keep the moves and "done" in view.
-    const by = r.height <= high && r.top < 0 ? r.top : r.bottom - high;
-    window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    // A frame later, so it has the last word after the page's own scroll to the top.
+    const id = requestAnimationFrame(() => {
+      const box = root.current?.closest('.stage');
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      const high = window.innerHeight;
+      if (r.top >= 0 && r.bottom <= high) return;
+      // When it all fits, scroll just enough to show it all. When it does not, keep the moves and "done" in view.
+      const by = r.height <= high && r.top < 0 ? r.top : r.bottom - high;
+      window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
   }, [step, oops]);
 
   // One copier per example, with its pieces lit up.
@@ -90,12 +103,22 @@ export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) 
     onFinish?.();
   }, [step, onFinish]);
 
-  const readyText = glowing
-    ? t(
-        'Hold your cube with the thick center on top. Find the piece on your cube that looks like the glowing one, and hold it in the same spot.',
-        '拿好魔方，让厚中心块朝上。在你的魔方上找到和发光的那块一样的块，让它待在同样的位置。',
-      )
-    : t('Hold your cube with the thick center on top, like the one on the screen.', '拿好魔方，让厚中心块朝上，就像屏幕上这样。');
+  const readyText = scene.hold
+    ? phrase(scene.hold, lang)
+    : glowing === 1
+      ? t(
+          'Hold your cube with the thick center on top. Find the piece on your cube that looks like the glowing one, and hold it in the same spot.',
+          '拿好魔方，让厚中心块朝上。在你的魔方上找到和发光的那块一样的块，让它待在同样的位置。',
+        )
+      : glowing === 2
+        ? t(
+            'Hold your cube with the thick center on top. Find the two pieces that look like the glowing ones, and hold them in the same spots.',
+            '拿好魔方，让厚中心块朝上。在你的魔方上找到和发光的两块一样的块，让它们待在同样的位置。',
+          )
+        : t('Hold your cube with the thick center on top, like the one on the screen.', '拿好魔方，让厚中心块朝上，就像屏幕上这样。');
+
+  const doneTitle = after ? t('Now look at your cube', '现在看看你的魔方') : t('All done!', '全部做完了！');
+  const doneText = finish ?? t('Nice copying. Does your piece sit like the one on the screen?', '跟得真好！你的那块和屏幕上的一样了吗？');
 
   const sep = t('. ', '。');
   const textOf = (s: CopyStep): string => {
@@ -114,7 +137,7 @@ export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) 
       case 'ask':
         return `${t('Look at your cube.', '看看你的魔方。')} ${phrase(groups[s.group].until ?? '', lang)}`;
       case 'done':
-        return t('All done!', '全部做完了！');
+        return `${doneTitle}${/[.!?。！？]$/.test(doneTitle) ? ' ' : sep}${doneText}`;
     }
   };
 
@@ -123,6 +146,7 @@ export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) 
     wake();
     setOops(false);
     setStep(next);
+    onStep?.(next);
     speak(textOf(next), lang);
   };
 
@@ -178,7 +202,7 @@ export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) 
     return open ? t(`round ${index}`, `第 ${index} 轮`) : t(`round ${index} of ${r.of}`, `第 ${index} 轮，共 ${r.of} 轮`);
   };
 
-  const say = canSpeak && voice && step.kind !== 'done' && (
+  const say = canSpeak && voice && (
     <button type="button" className="round copy-say" onClick={() => speak(textOf(step), lang)} aria-label={t('Say it again', '再说一遍')} title={t('Say it again', '再说一遍')}>
       <VoiceIcon size={18} />
     </button>
@@ -196,7 +220,7 @@ export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) 
   if (step.kind === 'ready') {
     body = (
       <>
-        <div className="copy-card copy-row">
+        <div className="copy-card copy-row copy-ready">
           <Mira size={44} />
           <div>
             <strong className="copy-head-line">{t('Get your cube ready', '准备好你的魔方')}</strong>
@@ -262,7 +286,7 @@ export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) 
     const g = groups[step.group];
     body = (
       <>
-        <div className="copy-card">
+        <div className="copy-card copy-until">
           <p className="copy-label">{g.label ? phrase(g.label, lang) : ''}</p>
           <div className="copy-now">
             <div className="copy-now-text">
@@ -319,27 +343,32 @@ export function CopyDeck({ stage, scene, onExit, onFinish, finish }: CopyProps) 
             <StarIcon size={34} />
           </span>
           <div>
-            <strong className="copy-head-line">{t('All done!', '全部做完了！')}</strong>
-            <p>{finish ?? t('Nice copying. Does your piece sit like the one on the screen?', '跟得真好！你的那块和屏幕上的一样了吗？')}</p>
+            <strong className="copy-head-line">{doneTitle}</strong>
+            <p>{doneText}</p>
           </div>
+          {say}
         </div>
-        <div className="copy-actions">
-          {back}
-          <button type="button" className="btn" onClick={again}>
-            <RestartIcon /> {t('Copy it again', '再做一遍')}
-          </button>
-          {onExit && (
-            <button type="button" className="btn" onClick={onExit}>
-              <PlayIcon /> {t('Watch it', '看演示')}
+        {after ? (
+          after(back)
+        ) : (
+          <div className="copy-actions">
+            {back}
+            <button type="button" className="btn" onClick={again}>
+              <RestartIcon /> {t('Copy it again', '再做一遍')}
             </button>
-          )}
-        </div>
+            {onExit && (
+              <button type="button" className="btn" onClick={onExit}>
+                <PlayIcon /> {t('Watch it', '看演示')}
+              </button>
+            )}
+          </div>
+        )}
       </>
     );
   }
 
   return (
-    <div className="deck copy" ref={root}>
+    <div className={cx('deck copy', step.kind === 'done' && !!after && 'copy-next')} ref={root}>
       <div className="copy-top">
         <span className="copy-title">
           <HandIcon /> {t('Copy it on your cube', '用你的魔方跟着做')}

@@ -99,11 +99,12 @@ export function Cap({ move, state = 'idle', small, big, onClick }: { move: strin
 /** A row of grouped keycaps that fills in as the moves are made. */
 export function AlgStrip({ groups, index, active = -1, onPick }: { groups: MoveGroup[]; index: number; active?: number; onPick?: (count: number) => void }) {
   const lang = useLang();
+  const current = active < 0 ? index : active;
   let n = 0;
   return (
     <div className="alg" role="list" aria-label={lang === 'zh' ? '转法' : 'Moves'}>
       {groups.map((group, g) => (
-        <div className={cx('alg-group', group.label && 'alg-group-named')} key={g} role="listitem">
+        <div className={cx('alg-group', group.label && 'alg-group-named', current >= n && current < n + group.moves.length && 'alg-group-now')} key={g} role="listitem">
           <div className="alg-caps">
             {group.moves.map((move) => {
               const at = n++;

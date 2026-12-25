@@ -28,6 +28,8 @@ export interface Scene {
   glow?: string[];
   /** Gray out every piece that is not glowing. */
   dimRest?: boolean;
+  /** How to hold your own cube before copying the moves, when "like the one on the screen" would be wrong. */
+  hold?: string;
   /** Force the X-ray colors on or off when the slide opens. */
   xray?: boolean;
   /** Show the six face letters around the cube. */

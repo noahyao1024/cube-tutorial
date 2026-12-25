@@ -26,17 +26,30 @@ export const PHRASES_ZH: Record<string, string> = {
   'Is the front-right corner lying flat on top now?': '右前方的角块现在平躺在顶上了吗？',
   'Are all four roof corners home now? Twisted is fine.': '四个顶层角块现在都到家了吗？歪着也没关系。',
 
+  // How to hold your own cube before copying
+  'Hold your cube with the thick center on top. Any wall can face you.': '拿好魔方，让厚中心块朝上。哪个侧面对着你都行。',
+  'Hold your cube with the thick center on top and the standing tile at the front. It can be on the floor or on the roof.':
+    '拿好魔方，让厚中心块朝上，站着的薄片在前面。它在底层或者顶层都可以。',
+  'Hold your cube with the thick center on top. Find a thin corner on the roof that stands up, like the glowing corner.':
+    '拿好魔方，让厚中心块朝上。在顶层找一个站着的薄角块，就像发光的那个角块。',
+  'Turn the top until your corner is above a floor spot that is not done yet. Then turn the whole cube until that spot is at the front-right.':
+    '转顶层，让你的角块停在一个还没放好的底层位置上面。然后转动整个魔方，让这个位置在右前方。',
+  'Turn the whole cube until your edge is at the front, level with the center below it.': '转动整个魔方，让你的棱块在前面，和下面的中心块一样平。',
+  'Turn the whole cube until a twisted corner is at the front-right of the roof.': '转动整个魔方，让一个歪的角块在顶层的右前方。',
+  'Keep holding your cube the same way as before. Do not turn the whole cube!': '像刚才一样拿着魔方，不要转整个魔方！',
+
   // Getting ready
   'Roof on top': '顶层朝上',
   'Hold the cube with the thick center on top.': '拿好魔方，让厚中心块朝上。',
 
   // Step 1
   'Make room': '腾出空位',
-  'A tile is already sitting above this side. Turn the top to bring an empty spot.': '这一面上面已经有一个薄片了。转顶层，换一个空位置过来。',
+  'Its flat side shows on one wall. Turn the top until no tile sits above the other wall it touches.':
+    '它平的大面露在一个侧面上。转顶层，直到它挨着的另一个侧面上面没有薄片。',
   'Turn the top to bring an empty spot above this tile.': '转顶层，在这个薄片上面换一个空位置。',
-  'Turn the top so no tile sits above this side.': '转顶层，让这一面上面没有薄片。',
+  'Turn the top so no other tile sits above this one.': '转顶层，让这个薄片上面没有别的薄片。',
   'Lift the tile': '翻上薄片',
-  'Turn this side so the thin tile comes up next to the thick center.': '转这一面，让薄片翻上来，到厚中心块旁边。',
+  'Its flat side shows on one wall. Turn the other wall it touches, and the tile swings up flat.': '它平的大面露在一个侧面上。转它挨着的另一个侧面，薄片就平平地翻上来。',
   'Flip it up': '翻上来',
   'This thin tile is on the floor. Turn its side twice to bring it to the top.': '这个薄片在底层。把它那一面转两下，让它翻到顶上。',
   'Tip it over': '把它放倒',
@@ -58,6 +71,10 @@ export const PHRASES_ZH: Record<string, string> = {
   'One Righty Move lifts it up to the roof.': '做一次右手公式，它就跳到顶层。',
   'Park it above': '停在上面',
   'Turn the top until the thin corner sits right above its home.': '转顶层，让薄角块正好停在它家的上面。',
+  'Turn the top until the wall that is not thin is level with the center of that side. Now the corner is right above its home.':
+    '转顶层，直到它不薄的那个侧面，和那一面的中心块一样平。现在角块就在自己家的正上方。',
+  'Turn the cube': '转魔方',
+  'Turn the whole cube until that corner is at the front-right.': '转动整个魔方，让这个角块在右前方。',
   'Do the Righty Move until the corner drops in flat.': '做右手公式，直到角块平平地落进去。',
 
   // Step 4
@@ -68,7 +85,7 @@ export const PHRASES_ZH: Record<string, string> = {
   'Face its center': '对准它的中心块',
   'Turn the whole cube so the center that matches this edge is in front.': '转动整个魔方，让和这个棱块相配的中心块在前面。',
   'Line it up': '对齐',
-  'Turn the top until the edge sits above its matching center.': '转顶层，让棱块停在和它相配的中心块上面。',
+  "Turn the top until the edge's wall is level with the center below it.": '转顶层，直到这个棱块的侧面和下面的中心块一样平。',
   'Send it right': '往右送',
   'This edge belongs on the right. Push it away, then bring it down.': '这个棱块属于右边。先把它推开，再把它带下来。',
   'Send it left': '往左送',

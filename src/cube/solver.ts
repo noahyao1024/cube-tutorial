@@ -158,10 +158,10 @@ function tower(w: Work): void {
       // In the middle layer. Turning the side its other surface is on lifts it.
       const side: Vec = [p[0] - thin[0], 0, p[2] - thin[2]];
       const room = w.turnsUntil('U', (t) => !petalAt(t, side)) ?? [];
-      w.emit('tower', 'room', 'Make room', 'A tile is already sitting above this side. Turn the top to bring an empty spot.', room, { pieces });
+      w.emit('tower', 'room', 'Make room', 'Its flat side shows on one wall. Turn the top until no tile sits above the other wall it touches.', room, { pieces });
       const face = vecToFace(side);
       const lift = [face, `${face}'`].find((m) => isPetal(w.s.clone().apply(m), c))!;
-      w.emit('tower', 'lift', 'Lift the tile', 'Turn this side so the thin tile comes up next to the thick center.', lift, { pieces });
+      w.emit('tower', 'lift', 'Lift the tile', 'Its flat side shows on one wall. Turn the other wall it touches, and the tile swings up flat.', lift, { pieces });
     } else if (kind === 2) {
       // Flat on the floor but under the wrong wall: bring it up.
       const side: Vec = [p[0], 0, p[2]];
@@ -173,7 +173,7 @@ function tower(w: Work): void {
       const side: Vec = [p[0], 0, p[2]];
       if (kind === 4) {
         const room = w.turnsUntil('U', (t) => !petalAt(t, side)) ?? [];
-        w.emit('tower', 'room', 'Make room', 'Turn the top so no tile sits above this side.', room, { pieces });
+        w.emit('tower', 'room', 'Make room', 'Turn the top so no other tile sits above this one.', room, { pieces });
       }
       const face = vecToFace(side);
       const options = [face, `${face}'`];
@@ -224,7 +224,10 @@ function corners(w: Work): void {
     const face = w.turnsUntil('y', (t) => sameVec(rotate(t.frame(), VECS[c]), CELL.DFR)) ?? [];
     w.emit('corners', 'face', "Face the corner's home", "Turn the whole cube so this corner's home is at the front-right.", face, { pieces });
     const park = w.turnsUntil('U', (t) => sameVec(t.pos(c), CELL.UFR)) ?? [];
-    w.emit('corners', 'park', 'Park it above', 'Turn the top until the thin corner sits right above its home.', park, { pieces });
+    // With its thin side on a wall, the corner's other wall is level with that side's center only above its own home.
+    const standing = s.stickerDir(c, 'D')[1] === 0;
+    const where = standing ? 'Turn the top until the wall that is not thin is level with the center of that side. Now the corner is right above its home.' : 'Turn the top until the thin corner sits right above its home.';
+    w.emit('corners', 'park', 'Park it above', where, park, { pieces });
     const t = w.s.clone();
     let reps = 0;
     while (!t.isHome(c) && reps < 6) {
@@ -259,7 +262,7 @@ function middle(w: Work): void {
     const face = w.turnsUntil('y', (t) => t.centerColor(FRONT) === sideFace) ?? [];
     w.emit('middle', 'face', 'Face its center', 'Turn the whole cube so the center that matches this edge is in front.', face, { pieces });
     const align = w.turnsUntil('U', (t) => sameVec(t.pos(c), CELL.UF)) ?? [];
-    w.emit('middle', 'align', 'Line it up', 'Turn the top until the edge sits above its matching center.', align, { pieces });
+    w.emit('middle', 'align', 'Line it up', "Turn the top until the edge's wall is level with the center below it.", align, { pieces });
     if (w.s.centerColor(RIGHT) === topFace) {
       w.emit('middle', 'right', 'Send it right', 'This edge belongs on the right. Push it away, then bring it down.', ALG.goRight, { pieces });
     } else {

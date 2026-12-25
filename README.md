@@ -30,7 +30,7 @@ Other commands:
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the unit tests (cube math, solver, practice sessions, lesson content) |
+| `npm test` | Runs the unit tests (cube math, solver, practice sessions, lesson content, a child who follows "Fix my cube") |
 | `npm run build` | Type-checks, then builds the site into `dist/` |
 | `npm run preview` | Serves the built site |
 | `npm run gen:cases` | Rebuilds the lesson example positions (see below) |
@@ -69,10 +69,16 @@ so it works like a guide you follow with the cube in your hands:
 2. At each of the 8 steps the page shows the goal, then asks what the cube looks like
    ("a thin tile in the middle layer", "two flat edges make a line", ...).
 3. Tapping an answer shows that case on the 3D cube. "Copy it on my cube" then walks through it one move at a time.
-4. "Done! Next step" moves on. The current step is saved, so a solve can take several sittings.
+4. The last card says what to feel or look for on the real cube, and offers the answers that can follow (`check` and
+   `then` in `fix.ts`). A whole step can be done from the cards, without scrolling back to the question.
+5. "Goal reached! Next step" moves on. The step, the answer and the move are saved, so a solve can take several
+   sittings, and nothing is lost when a phone drops the page.
 
-The answers and their examples live in `src/courses/mirror/fix.ts`. A test checks that every example starts in the
-right step and never undoes an earlier one.
+The answers and their examples live in `src/courses/mirror/fix.ts`. The page never sees the learner's cube, so every
+example has to work on any cube that looks like that, not only on the example's own. `tests/kid.ts` is a child who
+follows the cards to the letter, from how to hold the cube to whether what the last card says is true, and
+`tests/kid.test.ts` gives that child hundreds of random cubes. It lists every sentence a learner acts on, so new or
+changed words fail the test until someone has said there what a child would do with them.
 
 Progress is kept in the browser (`localStorage`). There are no accounts and no server.
 
@@ -83,12 +89,15 @@ Videos run on while a child is still looking for the right side. Here the screen
 - **One move at a time.** The move is shown big (`R`, "Right side up"), and the 3D cube turns it again and
   again until the learner presses **Done** (or Space, Enter, the right arrow key). Back and the left arrow key
   go one move back. **Oops** shows the turn that undoes a wrong one.
+- **How to hold it.** The first card says which piece to find and where to hold it. When the example's own spot is
+  only chance, it says so in words (`hold` in a scene, the sentences are `HOLD` in `scenes.ts`).
 - **Fixed tricks and "turn until" steps.** A trick such as the Righty Move is copied exactly. A step such as
   "turn the top until the corner sits above its home" depends on the learner's cube, so it is shown as an
   instruction, with the example's turn as a hint: "Yours may need a different turn, or none at all."
 - **Questions about the real cube.** After a trick that is repeated until something happens, the screen asks
   ("Is the corner sitting flat in the floor now?"). Yes moves on; "Not yet" does the trick again.
 - **Read aloud.** Each step can be spoken (English or Chinese voice, from the browser). It can be switched off.
+- **The screen stays on** while the learner's hands are on their own cube, for up to 10 minutes after the last tap.
 - On a phone the cube, the move and the Done button fit on one screen.
 
 Which steps are tricks, which are "turn until" steps and which questions follow them is set in
@@ -122,7 +131,7 @@ src/
     pieces.ts        names for pieces and places
     solver.ts        the beginner method, as a list of small jobs with reasons
     practice.ts      a learner's session: follow the plan, undo, protect finished steps
-  view/            three.js
+  view/            three.js. A file of its own in the built site: the words show before it has loaded
     mirror.ts        the mirror cube's measurements (9, 13, 17, 21, 25, 29 mm)
     CubeView.ts      the 26 pieces and their stickers
     Stage.ts         camera, lights, animated turns, swipe-to-turn, hint arrow
@@ -139,10 +148,10 @@ src/
   pages/           Home, Course, Lesson, Playground, Fix
   ui/              buttons, keycaps, the stage frame, the coach box, the copy panel (copy.tsx)
   i18n/            t('English', '中文'), and Chinese for the solver's hints and the moves
-  lib/             saved settings and progress, sounds, reading aloud, the language to start in
+  lib/             saved settings and progress, sounds, reading aloud, keeping the screen on, the language to start in
   styles/app.css   the whole look
 scripts/gen-cases.ts   finds real example positions for the lessons
-tests/             unit tests
+tests/             unit tests, and kid.ts, the child who tries out the guide
 ```
 
 ### Example positions

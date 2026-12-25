@@ -63,6 +63,22 @@ const ROUNDS: Record<string, { label: string; reps: number; until: string }> = {
   'Down Move': { label: 'Down Move ×2', reps: 2, until: TWIST_FLAT },
 };
 
+/**
+ * How to hold your own cube before copying an example. Without one of these the learner is told to hold
+ * the piece "in the same spot" as the glowing one, which is wrong whenever the example's spot is chance.
+ */
+export const HOLD = {
+  anyWall: 'Hold your cube with the thick center on top. Any wall can face you.',
+  standingTile: 'Hold your cube with the thick center on top and the standing tile at the front. It can be on the floor or on the roof.',
+  standingCorner: 'Hold your cube with the thick center on top. Find a thin corner on the roof that stands up, like the glowing corner.',
+  openSpot: 'Turn the top until your corner is above a floor spot that is not done yet. Then turn the whole cube until that spot is at the front-right.',
+  levelEdge: 'Turn the whole cube until your edge is at the front, level with the center below it.',
+  twoLevelEdges: 'Turn the whole cube so the two matching edges are at the back and the right.',
+  homeCorner: 'One corner is already in its own spot. Turn the whole cube so it is at the front-right.',
+  twistedCorner: 'Turn the whole cube until a twisted corner is at the front-right of the roof.',
+  keep: 'Keep holding your cube the same way as before. Do not turn the whole cube!',
+} as const;
+
 /** Shuffling the corners with one already home: maybe once more. Without a home corner it is done once, then you look again. */
 const SHUFFLE_WITH_HOME = 'The front-right corner stays. The other three trade places.';
 
@@ -127,6 +143,23 @@ export const FLOOR = ['D', ...THIN_TILES, ...THIN_CORNERS];
 export const WALLS = ['F', 'R', 'B', 'L'];
 
 export const RIGHTY: AlgPart = { label: 'Righty Move', moves: "R U R' U'" };
+
+/**
+ * A thin corner that stands up on the roof, all the way home on any cube: find its home by leveling,
+ * bring it to the front-right, drop it in. In the generated example its home is at the front-right already,
+ * which would leave out a turn that three cubes in four need.
+ */
+export const standingCornerScene = (): Scene =>
+  demo('cornerPark', 0, 2, {
+    setup: "U y' U",
+    alg: [
+      { ...partsOf(CASES.cornerPark.parts)[0], moves: "U'" },
+      { label: 'Turn the cube', moves: 'y', hint: 'Turn the whole cube until that corner is at the front-right.', adjust: true },
+      partsOf(CASES.cornerPark.parts)[1],
+    ],
+    glow: ['DFR', 'F'], // and the center it has to be level with
+    hold: HOLD.standingCorner,
+  });
 
 /** The two halves of "send it right" and "send it left". */
 export const SEND_RIGHT: AlgPart[] = [

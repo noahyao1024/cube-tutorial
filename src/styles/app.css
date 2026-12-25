@@ -80,6 +80,12 @@ button {
   color: inherit;
 }
 
+/* Fast taps on "done" are taps, never a double-tap zoom. */
+a,
+button {
+  touch-action: manipulation;
+}
+
 :focus-visible {
   outline: 3px solid var(--marker);
   outline-offset: 3px;
@@ -1782,6 +1788,16 @@ button.cap:active {
     gap: 34px;
   }
 
+  /* Both buttons in one row, so the way in for a mixed-up cube shows on the first screen. */
+  .hero-actions {
+    gap: 10px;
+  }
+
+  .hero-actions .btn-big {
+    padding: 12px 16px;
+    font-size: 1rem;
+  }
+
   .top {
     padding: 10px 16px;
     gap: 8px 12px;
@@ -1971,6 +1987,11 @@ button.cap:active {
   margin: 4px 0 0;
 }
 
+/* Mira keeps her size next to long words. */
+.copy-row > svg {
+  flex-shrink: 0;
+}
+
 .copy-head-line {
   font-family: var(--font-display);
   font-weight: 800;
@@ -2090,6 +2111,36 @@ button.cap:active {
   animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
+/* Of a long example only the trick at hand shows, so the turning cube above never slides off
+   the screen. A "turn until" step already names its turn. */
+.copy .alg-group:not(.alg-group-now),
+.copy-until .alg {
+  display: none;
+}
+
+/* In the guide, copying is what an answer is for: its button comes right under the cube. */
+.fix .deck-copy {
+  order: -1;
+  padding: 0 0 12px;
+  border-top: none;
+  border-bottom: 2px dashed var(--grid);
+}
+
+/* After an example in "Fix my cube": the answers again, for the next piece. */
+.copy-looks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.copy-look {
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  font-weight: 600;
+  font-size: var(--t-sm);
+  line-height: 1.25;
+}
+
 .own-cube {
   align-self: flex-start;
 }
@@ -2158,7 +2209,8 @@ button.cap:active {
 
 @media (max-width: 560px) {
   /* While copying, the board gives up some height, so the turning cube, the move
-     and "done" all fit on one phone screen. */
+     and "done" all fit on one phone screen. The guide's goal pictures too, for the question below them. */
+  .fix .stage-board,
   .stage:has(.copy) .stage-board {
     min-height: clamp(210px, 34vh, 360px);
   }
@@ -2204,6 +2256,36 @@ button.cap:active {
     padding-bottom: 4px;
   }
 
+  /* The last card holds the answers for the next piece: more words, so fewer frills. */
+  .copy-next {
+    padding-bottom: 10px;
+  }
+
+  .copy-next .copy-top {
+    display: none;
+  }
+
+  .copy-next .copy-actions .btn:not(.copy-main) {
+    flex: 0 1 auto;
+  }
+
+  .copy-next .copy-done {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .copy-next .copy-done > div {
+    display: contents;
+  }
+
+  .copy-next .copy-done p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+  }
+
   .copy-actions .btn {
     flex: 1 1 auto;
   }
@@ -2222,6 +2304,13 @@ button.cap:active {
     min-width: 0;
   }
 
+  .copy-star {
+    width: 40px;
+    height: 40px;
+    border-width: 2.5px;
+    border-radius: 12px;
+  }
+
   .copy-now {
     gap: 12px;
   }
@@ -2230,6 +2319,18 @@ button.cap:active {
     min-width: 66px;
     height: 66px;
     font-size: 2rem;
+  }
+}
+
+/* Short phones, such as an iPhone SE while the browser's bars show. */
+@media (max-width: 560px) and (max-height: 600px) {
+  .fix .stage-board,
+  .stage:has(.copy) .stage-board {
+    min-height: 176px;
+  }
+
+  .copy-ready .copy-sub {
+    display: none;
   }
 }
 

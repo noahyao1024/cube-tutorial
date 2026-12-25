@@ -59,6 +59,9 @@ const TESTS: Record<string, Test> = {
   towerRoom: (m) => (kind(m) === 'room' && kind(m, 1) === 'lift' && moves(m, 1) === 'R' && petals(m.state) >= 1 ? 2 : 0),
   towerFlip: (m) => (kind(m) === 'flip' && moves(m) === 'F2' && kind(m, -1) !== 'room' && petals(m.state) >= 1 ? 1 : 0),
   towerTip: (m) => (kind(m) === 'tip' && moves(m) === 'F' && kind(m, -1) !== 'room' && kind(m, 1) === 'lift' && moves(m, 1) === 'R' ? 2 : 0),
+  // The same two with a tile in the way above, for someone copying them onto a real cube.
+  towerFlipRoom: (m) => (kind(m) === 'room' && kind(m, 1) === 'flip' && moves(m, 1) === 'F2' ? 2 : 0),
+  towerTipRoom: (m) => (kind(m) === 'room' && kind(m, 1) === 'tip' && moves(m, 1) === 'F' ? 2 : 0),
   // Step 2: the thin cross
   crossAll: (m) =>
     kind(m) === 'match' && stage(m, -1) !== 'cross' && moves(m, 1) === 'F2' && restOfStage(m) >= 7 && homeCount(m.state, ['DF', 'DR', 'DB', 'DL']) === 0 ? restOfStage(m) : 0,
@@ -68,6 +71,12 @@ const TESTS: Record<string, Test> = {
   cornerFive: (m) => (kind(m) === 'insert' && m.chunks[m.i].reps === 5 && homeCount(m.state, THIN_CORNERS) <= 2 ? 1 : 0),
   cornerPark: (m) => (kind(m) === 'park' && kind(m, -1) !== 'face' && kind(m, 1) === 'insert' && m.chunks[m.i + 1].reps === 1 && homeCount(m.state, THIN_CORNERS) === 1 ? 2 : 0),
   cornerPop: (m) => (kind(m) === 'pop' && kind(m, -1) !== 'face-stuck' ? through(m, ['insert'], ['park']) : 0),
+  // Flat in the floor, but in another corner's spot: only the walls give it away.
+  cornerWrong: (m) => {
+    if (stage(m) !== 'corners' || kind(m) !== 'pop') return 0;
+    const c = pieceIndex(m.chunks[m.i].pieces![0]);
+    return m.state.stickerDir(c, 'D')[1] === -1 ? 1 : 0;
+  },
   // Step 4: the middle layer
   middleRight: (m) => (kind(m) === 'right' && kind(m, -1) !== 'align' && homeCount(m.state, MID_EDGES) === 0 ? 1 : 0),
   middleLeft: (m) => (kind(m) === 'left' && kind(m, -1) !== 'align' && homeCount(m.state, MID_EDGES) === 1 ? 1 : 0),

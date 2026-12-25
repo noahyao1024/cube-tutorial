@@ -35,6 +35,7 @@ function allZhText(): string[] {
     for (const look of step.looks) {
       out.push(look.label, ...look.todo);
       if (look.hint) out.push(look.hint);
+      if (look.check) out.push(look.check);
     }
   }
   return out;
@@ -96,6 +97,9 @@ describe('Chinese lessons', () => {
         expect(z, `${step.stage}/${look.id}`).toBeDefined();
         expect(z.todo.length, `${step.stage}/${look.id}`).toBe(look.todo.length);
         expect(!!z.hint, `${step.stage}/${look.id}`).toBe(!!look.hint);
+        expect(!!z.check, `${step.stage}/${look.id}`).toBe(!!look.check);
+        // "Tap C" must name the same answer in both languages.
+        expect(/点 ([A-D])/.exec(z.check ?? '')?.[1], `${step.stage}/${look.id}`).toBe(/Tap ([A-D])/.exec(look.check ?? '')?.[1]);
       }
       expect(Object.keys(zh.looks).sort()).toEqual(step.looks.map((l) => l.id).sort());
     }
@@ -146,7 +150,7 @@ describe('Chinese coach words', () => {
     for (const text of seen) expect(englishIn(phrase(text, 'zh')), text).toEqual([]);
   });
 
-  it('every label, hint and question on the moves in the lessons and the guide has Chinese', () => {
+  it('every label, hint, question and way to hold the cube in the lessons and the guide has Chinese', () => {
     const scenes: Scene[] = [];
     for (const lesson of MIRROR_LESSONS) for (const slide of lesson.slides) if (slide.scene) scenes.push(slide.scene);
     for (const step of FIX_STEPS) {
@@ -154,7 +158,7 @@ describe('Chinese coach words', () => {
       for (const look of step.looks) if (look.scene) scenes.push(look.scene);
     }
     const groups = scenes.flatMap((s) => sceneMoves(s));
-    const texts = new Set(groups.flatMap((g) => [g.label, g.hint, g.until]).filter((t): t is string => !!t));
+    const texts = new Set([...scenes.map((s) => s.hold), ...groups.flatMap((g) => [g.label, g.hint, g.until])].filter((t): t is string => !!t));
     expect([...texts].filter((text) => !hasPhrase(text))).toEqual([]);
     for (const text of texts) expect(englishIn(phrase(text, 'zh')), text).toEqual([]);
   });
