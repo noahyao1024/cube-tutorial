@@ -30,7 +30,7 @@ Other commands:
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Runs the unit tests (cube math, solver, practice sessions, lesson content, a child who follows "Fix my cube") |
+| `npm test` | Runs the unit tests (cube math, solver, practice sessions, lesson content, a child who follows "Fix my cube", the copy for when there is no internet) |
 | `npm run build` | Type-checks, then builds the site into `dist/` |
 | `npm run preview` | Serves the built site |
 | `npm run gen:cases` | Rebuilds the lesson example positions (see below) |
@@ -103,6 +103,41 @@ Videos run on while a child is still looking for the right side. Here the screen
 Which steps are tricks, which are "turn until" steps and which questions follow them is set in
 `src/courses/mirror/scenes.ts`. The steps themselves are worked out in `src/courses/copy.ts`, which has its own tests.
 
+## Without internet, and on the home screen
+
+After the first visit the site also opens without internet: the browser keeps a copy of it (about 1 MB).
+Progress was already kept on the device.
+
+- With internet, the page always comes from the server, so a new version shows at the next visit. Only when the
+  server cannot be reached, or does not answer in 3 seconds, the copy is used.
+- The build writes `sw.js`, which makes the copy: `scripts/offline.ts` lists the files, `src/sw.js` is what it does.
+  A new version is copied whole or not at all. `tests/offline.test.ts` tries it out.
+- To stop using it, replace what is in `src/sw.js` by the lines below and publish that. They throw the copy away.
+  Only deleting the file would leave the copy in browsers that already have it.
+
+  ```js
+  async function stop() {
+    for (const name of await caches.keys()) if (name.startsWith('cubelab-')) await caches.delete(name);
+    await self.registration.unregister();
+  }
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', (event) => event.waitUntil(stop()));
+  ```
+
+To open it like an app: on an iPhone or iPad, open the site in Safari, tap **Share**, then **Add to Home Screen**. On
+Android, open Chrome's menu and tap **Add to Home screen**.
+
+On an iPhone or iPad it is best to do that before starting, and to open the app once with internet:
+
+- The app has its own memory, [apart from Safari](https://webkit.org/tracking-prevention/). Progress made in Safari does
+  not come along, and the app starts in English until **中文** is tapped.
+- That memory lasts. Safari deletes what a site has saved when the site is not used for seven days, the copy and the
+  progress too. The app is exempt from that.
+- The screen stays on while a trick is copied. In the app that needs
+  [iOS 18.4](https://developer.apple.com/documentation/safari-release-notes/safari-18_4-release-notes) or later.
+
+The icon is `public/icon.svg`. The PNG files are the same picture at 180, 192 and 512 pixels.
+
 ## The method that is taught
 
 The cube is always held with the thick layer on top and the thin layer as the floor.
@@ -149,8 +184,10 @@ src/
   ui/              buttons, keycaps, the stage frame, the coach box, the copy panel (copy.tsx)
   i18n/            t('English', '中文'), and Chinese for the solver's hints and the moves
   lib/             saved settings and progress, sounds, reading aloud, keeping the screen on, the language to start in
+  sw.js            keeps a copy of the site for when there is no internet
   styles/app.css   the whole look
 scripts/gen-cases.ts   finds real example positions for the lessons
+scripts/offline.ts     part of the build: lists the files that sw.js keeps
 tests/             unit tests, and kid.ts, the child who tries out the guide
 ```
 

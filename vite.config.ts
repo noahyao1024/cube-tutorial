@@ -1,6 +1,7 @@
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { offline } from './scripts/offline';
 
 /**
  * three.js is in a file of its own that the page's script asks for. Naming that file in the HTML as well
@@ -25,7 +26,7 @@ const preloadDrawing = (): Plugin => ({
 // (GitHub Pages project sites, static hosts, file previews).
 export default defineConfig({
   base: './',
-  plugins: [react(), preloadDrawing()],
+  plugins: [react(), preloadDrawing(), offline()],
   build: { chunkSizeWarningLimit: 1200 },
   test: { include: ['tests/**/*.test.ts'] },
 });

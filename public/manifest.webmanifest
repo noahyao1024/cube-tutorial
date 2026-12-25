@@ -1,0 +1,16 @@
+{
+  "name": "Cube Lab: solve a mirror cube",
+  "short_name": "Cube Lab",
+  "description": "Learn to solve a mirror cube step by step, on a 3D cube you can twist yourself.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2fa",
+  "theme_color": "#1d46c9",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
