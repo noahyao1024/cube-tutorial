@@ -1,9 +1,16 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { settings, useStore } from '../lib/store';
-import { Stage, type StageOptions, type ViewName } from '../view/Stage';
+import type { Stage, StageOptions, ViewName } from '../view/Stage';
 import { useT } from '../i18n';
 import { cx } from './bits';
 import { EyeIcon, GogglesIcon } from './icons';
+
+// three.js is most of the download. Loading it on its own lets the page show its words first.
+// It is asked for right away on every page, so a later page never has to wait for it.
+const drawing = import('../view/Stage');
+drawing.catch(() => {
+  /* each stage says so itself */
+});
 
 interface Props {
   options?: StageOptions;
@@ -24,7 +31,7 @@ interface Props {
 /** The blue drawing board with the 3D cube on it. */
 export function CubeStage({ options, onReady, sheet, homeView = 'home', stage, className, tools, children }: Props) {
   const host = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'load' | 'draw' | null>(null);
   const s = useStore(settings);
   const t = useT();
   const ready = useRef(onReady);
@@ -32,13 +39,23 @@ export function CubeStage({ options, onReady, sheet, homeView = 'home', stage, c
 
   useEffect(() => {
     let made: Stage | null = null;
-    try {
-      made = new Stage(host.current!, { ...options, skin: settings.get().xray ? 'xray' : settings.get().skin });
-      ready.current(made);
-    } catch {
-      setFailed(true);
-    }
+    let gone = false;
+    drawing.then(
+      (view) => {
+        if (gone) return;
+        try {
+          made = new view.Stage(host.current!, { ...options, skin: settings.get().xray ? 'xray' : settings.get().skin });
+          ready.current(made);
+        } catch {
+          setFailed('draw');
+        }
+      },
+      () => {
+        if (!gone) setFailed('load');
+      },
+    );
     return () => {
+      gone = true;
       ready.current(null);
       made?.dispose();
     };
@@ -54,7 +71,13 @@ export function CubeStage({ options, onReady, sheet, homeView = 'home', stage, c
     <section className={cx('stage', className)} aria-label={t('3D cube', '3D 魔方')}>
       <div className="stage-board">
         <div className="stage-canvas" ref={host} />
-        {failed && <p className="stage-fail">{t('This browser cannot draw 3D here. Try another browser, or switch on WebGL.', '这个浏览器不能显示 3D。换一个浏览器试试，或者打开 WebGL。')}</p>}
+        {failed && (
+          <p className="stage-fail">
+            {failed === 'draw'
+              ? t('This browser cannot draw 3D here. Try another browser, or switch on WebGL.', '这个浏览器不能显示 3D。换一个浏览器试试，或者打开 WebGL。')
+              : t('The 3D cube did not load. Check the internet, then reload the page.', '3D 魔方没有加载出来。检查一下网络，然后刷新页面。')}
+          </p>
+        )}
         {sheet && <span className="stage-sheet">{sheet}</span>}
         <div className="stage-tools">
           <button type="button" className={cx('tool', s.xray && 'tool-on')} aria-pressed={s.xray} onClick={() => settings.set({ xray: !s.xray })} title={t('X-ray goggles: show each size as a color', '透视眼镜：每种厚度显示成一种颜色')}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { invertAlg, invertMove, parseAlg } from '../cube/notation';
+import { invertMove, parseAlg } from '../cube/notation';
 import { randomScramble } from '../cube/solver';
 import { CubeState } from '../cube/state';
 import { mirrorLessons } from '../courses/mirror/localize';
@@ -18,7 +18,10 @@ export function HomePage() {
   const [stage, setStage] = useState<Stage | null>(null);
   const [mixed, setMixed] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Every move away from the solved cube. Playing it backward solves the cube. */
   const trail = useRef<string[]>([]);
+  /** Counts mixing and putting back. A new one stops the one before. */
+  const job = useRef(0);
   const { done } = useStore(progress);
   const lang = useLang();
   const t = useT();
@@ -35,15 +38,17 @@ export function HomePage() {
   const fix = useCallback(
     async (quiet = false) => {
       if (!stage) return;
+      const mine = ++job.current;
       setBusy(true);
-      const moves = invertAlg(trail.current);
-      trail.current = [];
-      const ms = Math.max(70, Math.min(190, 2600 / Math.max(1, moves.length)));
-      for (const m of moves) {
+      const ms = Math.max(70, Math.min(190, 2600 / Math.max(1, trail.current.length)));
+      // One move at a time off the trail, so a layer swiped in the meantime is put back too.
+      while (trail.current.length > 0 && job.current === mine) {
+        const m = invertMove(trail.current.pop()!);
         if (!quiet) tick();
         if (!(await stage.turn(m, ms))) break;
       }
-      setMixed(false);
+      if (job.current !== mine) return;
+      setMixed(trail.current.length > 0);
       setBusy(false);
     },
     [stage],
@@ -51,15 +56,16 @@ export function HomePage() {
 
   const mix = async () => {
     if (!stage) return;
+    const mine = ++job.current;
     wake();
     setBusy(true);
     setMixed(true);
     for (const m of randomScramble(Math.random, 12)) {
       remember(m);
       tick();
-      if (!(await stage.turn(m, 110))) break;
+      if (!(await stage.turn(m, 110)) || job.current !== mine) break;
     }
-    setBusy(false);
+    if (job.current === mine) setBusy(false);
   };
 
   // The page opens on a scrambled cube that pulls itself back into shape.
@@ -77,7 +83,9 @@ export function HomePage() {
     stage.setState(CubeState.from(OPENING));
     trail.current = parseAlg(OPENING);
     setMixed(true);
-    const timer = window.setTimeout(() => void fix(true), 1100);
+    const timer = window.setTimeout(() => {
+      if (job.current === 0) void fix(true); // unless a button was quicker
+    }, 1100);
     return () => window.clearTimeout(timer);
   }, [stage, fix]);
 
@@ -111,7 +119,7 @@ export function HomePage() {
               <ArrowRightIcon />
             </a>
             <a className="btn btn-big" href={href.course}>
-              {t('See all 10 lessons', '看全部 10 节课')}
+              {t('All 10 lessons', '全部 10 节课')}
             </a>
           </div>
           <a className="hero-fix" href={href.fix}>
@@ -132,7 +140,7 @@ export function HomePage() {
 
         <CubeStage className="hero-stage" stage={stage} onReady={setStage} options={{ orbit: 'free', float: !reducedMotion() }} sheet={t('Mirror cube · 57 mm · swipe a layer to turn it', '镜面魔方 · 57 毫米 · 划动一层来转它')}>
           <div className="deck deck-hero">
-            <button type="button" className="btn" onClick={() => void mix()} disabled={busy}>
+            <button type="button" className="btn" onClick={() => void mix()} disabled={!stage || busy}>
               <ShuffleIcon /> {t('Mix it up', '打乱')}
             </button>
             <button type="button" className="btn btn-gold" onClick={() => void fix()} disabled={busy || !mixed}>
