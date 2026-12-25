@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { FIX_READY_SCENE, FIX_SOLVED_SCENE, FIX_STEPS, type FixLook } from '../courses/mirror/fix';
 import { mirrorLesson, fixSteps } from '../courses/mirror/localize';
 import { useLang, useT } from '../i18n';
 import type { Scene } from '../courses/types';
 import { chime, wake } from '../lib/sound';
-import { fixProgress, reducedMotion, settings, useStore } from '../lib/store';
+import { fixAt, fixProgress, reducedMotion, settings, useStore } from '../lib/store';
 import { href } from '../router';
 import type { Stage } from '../view/Stage';
 import { Confetti, LevelFigure, Note, StepCube, cx } from '../ui/bits';
 import { CubeStage } from '../ui/CubeStage';
-import { MovesDeck } from '../ui/copy';
+import { CopyDeck } from '../ui/copy';
+import { DemoDeck } from '../ui/decks';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, EyeIcon, HandIcon, RestartIcon, StarIcon } from '../ui/icons';
 import { Rich } from '../ui/rich';
 
@@ -54,6 +55,9 @@ function Ready({ go }: { go: (step: number) => void }) {
           </li>
         </ol>
       )}
+      <button type="button" className="btn btn-gold btn-big fix-go" onClick={() => go(1)}>
+        {t('It is all mixed up. Start!', '它全乱了。开始！')} <ArrowRightIcon />
+      </button>
       <Note>
         {t('New to the mirror cube? Do the two short warm-up lessons first: ', '第一次玩镜面魔方？先上两节很短的热身课：')}
         <a href={href.lesson('meet')}>{meet}</a>
@@ -61,9 +65,6 @@ function Ready({ go }: { go: (step: number) => void }) {
         <a href={href.lesson('turns')}>{turns}</a>
         {t('.', '。')}
       </Note>
-      <button type="button" className="btn btn-gold btn-big fix-go" onClick={() => go(1)}>
-        {t('It is all mixed up. Start!', '它全乱了。开始！')} <ArrowRightIcon />
-      </button>
       <div className="fix-jump">
         <p>
           <b>{t('Did some steps already?', '已经做好几步了？')}</b>
@@ -113,14 +114,19 @@ export function FixPage() {
   const t = useT();
   const steps = fixSteps(lang);
   const [stage, setStage] = useState<Stage | null>(null);
-  const { step } = useStore(fixProgress);
-  const [pick, setPick] = useState<string | null>(null);
+  const place = useStore(fixProgress);
+  /** Counts the answers tapped, so the same answer twice (the next tile, the next corner) starts its example again. */
+  const [taps, setTaps] = useState(0);
   const [lost, setLost] = useState(false);
   const [burst, setBurst] = useState(0);
-  const at = Math.max(0, Math.min(SOLVED, Math.round(step) || 0));
+  const page = useRef<HTMLElement>(null);
+  const at = Math.max(0, Math.min(SOLVED, Math.round(place.step) || 0));
   const fix = at >= 1 && at <= steps.length ? steps[at - 1] : null;
-  const look = fix?.looks.find((l) => l.id === pick) ?? null;
+  const look = fix?.looks.find((l) => l.id === place.look) ?? null;
+  const copying = place.own && !!look?.scene;
   const scene: Scene = at === 0 ? FIX_READY_SCENE : !fix ? FIX_SOLVED_SCENE : (look?.scene ?? fix.goalScene);
+  const letterOf = (l: FixLook) => 'ABCD'[fix?.looks.indexOf(l) ?? 0];
+  const nextStep = at === steps.length ? t('Solved it!', '还原了！') : t('Goal reached! Next step', '目标达成！下一步');
 
   // Each picture sets the cube up the way it wants it.
   useEffect(() => {
@@ -136,6 +142,21 @@ export function FixPage() {
     if (burst) stage?.celebrate();
   }, [burst, stage]);
 
+  // A new step starts at the top of the page. On a phone that leaves the question below the fold,
+  // so there it starts at the cube: the goal, the question and the first answers show together.
+  useEffect(() => {
+    if (copying) return; // the copy panel brings itself into view
+    const id = requestAnimationFrame(() => {
+      const ask = page.current?.querySelector('.fix-ask');
+      const board = page.current?.querySelector('.stage');
+      const low = !!ask && ask.getBoundingClientRect().bottom + window.scrollY > window.innerHeight;
+      window.scrollTo({ top: low && board ? board.getBoundingClientRect().top + window.scrollY - 8 : 0, behavior: smooth() });
+    });
+    return () => cancelAnimationFrame(id);
+    // Only when the step changes, not when copying starts or stops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at]);
+
   const go = (to: number) => {
     wake();
     const next = Math.max(0, Math.min(SOLVED, to));
@@ -143,18 +164,56 @@ export function FixPage() {
       chime();
       setBurst((n) => n + 1);
     }
-    fixProgress.set({ step: next });
-    setPick(null);
+    fixAt(next);
     setLost(false);
-    window.scrollTo({ top: 0, behavior: smooth() });
   };
 
   const choose = (l: FixLook) => {
     wake();
-    setPick(l.id);
+    setTaps((n) => n + 1);
+    fixProgress.set({ look: l.id, copy: null });
     // On a phone the cube sits above the notebook: bring the example into view.
-    const board = document.querySelector('.fix .stage');
-    if (l.scene && board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ behavior: smooth(), block: 'start' });
+    const board = page.current?.querySelector('.stage');
+    if (l.scene && !copying && board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ behavior: smooth(), block: 'start' });
+  };
+
+  // After copying an example: what does the cube look like now? The answers are right there on the card.
+  const after = (back: ReactNode) => {
+    if (!fix || !look) return null;
+    const { then, redo } = look;
+    const next = fix.looks.filter((l) => (then ? then.includes(l.id) : !l.done));
+    const sure = then?.length === 1; // nothing to choose
+    return (
+      <>
+        {next.length > 0 && !sure && (
+          <div className="copy-looks" role="group" aria-label={t('What your cube looks like', '你的魔方是什么样子')}>
+            {next.map((l) => (
+              <button key={l.id} type="button" className="quiz-option copy-look" onClick={() => choose(l)}>
+                <span className="quiz-letter">{letterOf(l)}</span> {l.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="copy-actions copy-actions-one">
+          {back}
+          {sure && (
+            <button type="button" className="btn btn-gold btn-big copy-main" onClick={() => choose(next[0])}>
+              {t('Go on', '继续')} <ArrowRightIcon />
+            </button>
+          )}
+          {redo && (
+            <button type="button" className="btn" onClick={() => go(redo)}>
+              {t(`Go to step ${redo}`, `去第 ${redo} 步`)}
+            </button>
+          )}
+          {!then?.length && (
+            <button type="button" className="btn btn-gold btn-big copy-main" onClick={() => go(at + 1)}>
+              {at === steps.length ? nextStep : t('Goal reached!', '目标达成！')} <ArrowRightIcon />
+            </button>
+          )}
+        </div>
+      </>
+    );
   };
 
   const sheet =
@@ -162,10 +221,10 @@ export function FixPage() {
       ? t('Fix my cube · get ready', '还原我的魔方 · 准备')
       : !fix
         ? t('Fix my cube · solved', '还原我的魔方 · 还原了')
-        : t(`Fix my cube · step ${at} · ${look?.scene ? look.label : 'the goal'}`, `还原我的魔方 · 第 ${at} 步 · ${look?.scene ? look.label : '目标'}`);
+        : t(`Step ${at} · ${look?.scene ? look.label : 'the goal'}`, `第 ${at} 步 · ${look?.scene ? look.label : '目标'}`);
 
   return (
-    <main className="page lesson fix">
+    <main className="page lesson fix" ref={page}>
       <nav className="lesson-bar" aria-label={t('Fix my cube', '还原我的魔方')}>
         <a className="back" href={href.course}>
           <ArrowLeftIcon /> {t('All lessons', '全部课程')}
@@ -183,12 +242,28 @@ export function FixPage() {
 
       <div className="lesson-grid">
         <CubeStage stage={stage} onReady={setStage} sheet={sheet} homeView={scene.view ?? 'home'}>
-          <MovesDeck
-            key={`${at}-${pick ?? 'goal'}`}
-            stage={stage}
-            scene={scene}
-            finish={t('Look at your cube again, and tap what it looks like now.', '再看看你的魔方，然后点一下它现在的样子。')}
-          />
+          {copying ? (
+            <CopyDeck
+              key={`copy-${at}-${look.id}-${taps}`}
+              stage={stage}
+              scene={scene}
+              from={place.copy}
+              onStep={(copy) => fixProgress.set({ copy })}
+              onExit={() => fixProgress.set({ own: false, copy: null })}
+              finish={look.check}
+              after={after}
+            />
+          ) : (
+            <DemoDeck
+              key={`${at}-${look?.id ?? 'goal'}-${taps}`}
+              stage={stage}
+              scene={scene}
+              onCopy={() => {
+                wake();
+                fixProgress.set({ own: true, copy: null });
+              }}
+            />
+          )}
         </CubeStage>
 
         <article className="notebook">
@@ -202,7 +277,7 @@ export function FixPage() {
                 <span className="fix-goal-tag">{t('Goal', '目标')}</span>
                 <span>{fix.goal}</span>
                 {look?.scene && (
-                  <button type="button" className="chip-toggle" onClick={() => setPick(null)}>
+                  <button type="button" className="chip-toggle" onClick={() => fixProgress.set({ look: null, copy: null })}>
                     <EyeIcon /> {t('Show the goal', '看目标')}
                   </button>
                 )}
@@ -210,14 +285,13 @@ export function FixPage() {
               <p className="fix-ask">
                 <Rich text={fix.ask} />
               </p>
-              {fix.figure === 'level' && <LevelFigure />}
               <div className="fix-looks" role="group" aria-label={t('What your cube looks like', '你的魔方是什么样子')}>
                 {fix.looks.map((l, i) => (
                   <button
                     key={l.id}
                     type="button"
-                    className={cx('quiz-option fix-look', l.id === pick && 'fix-look-on', l.done && 'fix-look-done')}
-                    aria-pressed={l.id === pick}
+                    className={cx('quiz-option fix-look', l === look && 'fix-look-on', l.done && 'fix-look-done')}
+                    aria-pressed={l === look}
                     onClick={() => choose(l)}
                   >
                     <span className="quiz-letter">{l.done ? <CheckIcon size={16} /> : 'ABCD'[i]}</span>
@@ -235,7 +309,12 @@ export function FixPage() {
                       <Rich text={text} />
                     </p>
                   ))}
-                  {look.scene && (
+                  {look.done && (
+                    <button type="button" className="btn btn-gold fix-go" onClick={() => go(at + 1)}>
+                      {nextStep} <ArrowRightIcon />
+                    </button>
+                  )}
+                  {look.scene && !copying && (
                     <p className="fix-copy">
                       <HandIcon />{' '}
                       {t(
@@ -246,6 +325,7 @@ export function FixPage() {
                   )}
                 </div>
               )}
+              {fix.figure === 'level' && <LevelFigure />}
               {fix.repeat && (
                 <p className="fix-repeat">
                   <RestartIcon /> {fix.repeat}
@@ -267,8 +347,8 @@ export function FixPage() {
                 <button type="button" className="btn" onClick={() => go(at - 1)}>
                   <ArrowLeftIcon /> {t('Back', '上一步')}
                 </button>
-                <button type="button" className="btn btn-gold btn-big" onClick={() => go(at + 1)}>
-                  {at === steps.length ? t('Solved it!', '还原了！') : t('Done! Next step', '做好了！下一步')} <ArrowRightIcon />
+                <button type="button" className={cx('btn btn-big', copying ? 'btn-quiet' : 'btn-gold')} onClick={() => go(at + 1)}>
+                  {nextStep} <ArrowRightIcon />
                 </button>
               </div>
               <a className="fix-lesson" href={href.lesson(fix.lesson)}>

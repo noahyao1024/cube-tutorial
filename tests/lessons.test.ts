@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseAlg } from '../src/cube/notation';
-import { resolvePieces } from '../src/cube/pieces';
+import { pieceKind, resolvePieces } from '../src/cube/pieces';
 import { STAGES, levelOf } from '../src/cube/solver';
 import { CubeState } from '../src/cube/state';
 import { CASES, STORY } from '../src/courses/mirror/cases';
@@ -34,6 +34,34 @@ describe('mirror cube lessons', () => {
 
   it('the story cube has one more step done in every picture', () => {
     expect(STORY.states.map((s) => levelOf(CubeState.parse(s)))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('a center glows only next to the piece that ends up level with it', () => {
+    const scenes = [...MIRROR_LESSONS.flatMap((l) => l.slides.map((s) => s.scene)), ...FIX_STEPS.flatMap((s) => s.looks.map((l) => l.scene))];
+    let seen = 0;
+    for (const scene of scenes) {
+      if (!scene) continue;
+      const s = sceneStart(scene);
+      const glow = resolvePieces(scene.glow, s);
+      const center = glow.find((i) => pieceKind(i) === 'center');
+      const piece = glow.find((i) => pieceKind(i) !== 'center');
+      if (center === undefined || piece === undefined || glow.length > 2) continue;
+      seen++;
+      const level = () => {
+        const side = s.pos(center);
+        const p = s.pos(piece);
+        return p.some((n, axis) => n !== 0 && n === side[axis]) && s.colorAt(p, side) === s.centerColor(side);
+      };
+      // Before any fixed trick: once home, a corner is level with two centers, and either would pass.
+      let found = level();
+      for (const g of sceneMoves(scene)) {
+        if (!g.adjust) break;
+        s.apply(g.moves.join(' '));
+        found ||= level();
+      }
+      expect(found, `${scene.glow?.join(' and ')}`).toBe(true);
+    }
+    expect(seen).toBeGreaterThanOrEqual(6);
   });
 
   it('the last example ends solved', () => {

@@ -45,6 +45,16 @@ export class CopyPlan {
     return this.groups[group].adjust ? { kind: 'adjust', group } : { kind: 'move', group, at: this.starts[group] };
   }
 
+  /** Is this one of this plan's steps? A saved place can come from an older version of the example. */
+  has(step: CopyStep): boolean {
+    if (step.kind === 'ready' || step.kind === 'done') return true;
+    const g = this.groups[step.group];
+    if (!g) return false;
+    if (step.kind === 'adjust') return !!g.adjust;
+    if (step.kind === 'ask') return !!g.until;
+    return step.kind === 'move' && !g.adjust && step.at >= this.starts[step.group] && step.at < this.starts[step.group] + g.moves.length;
+  }
+
   /** The last step of a group, for going back into it. */
   private last(group: number): CopyStep {
     if (group < 0) return { kind: 'ready' };

@@ -69,6 +69,20 @@ describe('copying moves onto a real cube', () => {
     expect(plan.answer(ask, true).step).toEqual({ kind: 'adjust', group: 3 });
   });
 
+  it('knows its own steps, so a saved place from an older version is not trusted', () => {
+    const plan = new CopyPlan([group('U', { label: 'Park it above', adjust: true }), group("R U R' U'", { label: 'Righty Move', until: CORNER_FLAT })]);
+    for (const step of walk(plan, [true])) expect(plan.has(step), JSON.stringify(step)).toBe(true);
+    const wrong: CopyStep[] = [
+      { kind: 'move', group: 0, at: 0 }, // a "turn until" step now
+      { kind: 'adjust', group: 1 },
+      { kind: 'ask', group: 0 },
+      { kind: 'move', group: 1, at: 5 },
+      { kind: 'move', group: 2, at: 5 },
+      { kind: 'move', group: -1, at: 0 },
+    ];
+    for (const step of wrong) expect(plan.has(step), JSON.stringify(step)).toBe(false);
+  });
+
   it('counts rounds of a repeated trick', () => {
     const plan = new CopyPlan(Array.from({ length: 6 }, () => group("R U R' U'", { label: 'Righty Move' })));
     expect(plan.round(0)).toEqual({ index: 1, of: 6 });
@@ -110,6 +124,17 @@ describe('what the examples ask of someone copying them', () => {
     expect(sayable("Down Move ×2. Do **R'** then `U2`", 'en')).toBe("Down Move, 2 times. Do R prime then U two");
     expect(sayable('转角公式 ×2。右边往下转', 'zh')).toBe('转角公式，两次。右边往下转');
     expect(sayable('右手公式 ×3', 'zh')).toBe('右手公式，3 次');
+  });
+
+  it('every example in the guide ends with what to look for, and leads on to an answer that exists', () => {
+    for (const step of FIX_STEPS) {
+      for (const look of step.looks) {
+        const where = `${step.stage}/${look.id}`;
+        expect(!!look.scene, where).toBe(!look.done);
+        expect(!!look.check, where).toBe(!!look.scene);
+        if (look.then) expect(step.looks.filter((l) => l.scene).map((l) => l.id), where).toEqual(expect.arrayContaining(look.then));
+      }
+    }
   });
 
   it('every "turn until" step in the lessons and the guide says what to look for', () => {

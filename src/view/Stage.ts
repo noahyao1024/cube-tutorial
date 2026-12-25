@@ -27,6 +27,9 @@ const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 *
 
 type Tick = (now: number) => boolean; // returns true when finished
 
+/** While only the glow or the arrow moves, 30 frames a second are plenty, and a phone's battery lasts longer. */
+const IDLE_FRAME_MS = 30;
+
 /**
  * What the mirror stickers reflect: a pale studio, brighter above than below,
  * with a few light panels and dark flags. Without something to reflect, a
@@ -96,8 +99,6 @@ export interface StageOptions {
 export class Stage {
   /** The position being shown. Only changes through setState and turn. */
   state = CubeState.solved();
-  /** May the learner swipe layers? */
-  interactive = false;
   /** Called with a move when the learner swipes a layer. The owner decides what happens. */
   onSwipe: ((move: string) => void) | null = null;
 
@@ -122,6 +123,9 @@ export class Stage {
   private visible = true;
   private frame = 0;
   private float: boolean;
+  private swiping = false;
+  private orbit: OrbitMode = 'guided';
+  private drawn = 0;
   private distance = 260;
   private disposed = false;
   private drag: { x: number; y: number; cubie: number; point: THREE.Vector3; normal: THREE.Vector3; done: boolean } | null = null;
@@ -139,7 +143,6 @@ export class Stage {
     canvas.style.display = 'block';
     canvas.style.width = '100%';
     canvas.style.height = '100%';
-    canvas.style.touchAction = 'none';
     canvas.setAttribute('aria-hidden', 'true');
     container.appendChild(canvas);
 
@@ -169,7 +172,7 @@ export class Stage {
     this.controls.dampingFactor = 0.12;
     this.controls.rotateSpeed = 0.85;
     this.controls.autoRotateSpeed = 1.1;
-    this.setOrbit(options.orbit ?? 'guided');
+    this.setOrbit(options.orbit ?? 'guided'); // also takes back the touch setting OrbitControls made
     this.placeCamera(VIEWS[options.view ?? 'home']);
 
     if (options.skin) this.view.setSkin(options.skin);
@@ -184,6 +187,24 @@ export class Stage {
     this.watcher.observe(container);
     this.resize();
     this.frame = requestAnimationFrame(this.loop);
+  }
+
+  /** May the learner swipe layers? */
+  get interactive(): boolean {
+    return this.swiping;
+  }
+
+  set interactive(on: boolean) {
+    this.swiping = on;
+    this.setTouch();
+  }
+
+  /**
+   * What a finger on the cube does. To turn layers or look all around, every move belongs to the cube.
+   * Otherwise up and down scrolls the page: on a phone the board is half the screen, and it would be a trap.
+   */
+  private setTouch(): void {
+    this.renderer.domElement.style.touchAction = this.swiping || this.orbit === 'free' ? 'none' : 'pan-y';
   }
 
   // -- position and looks ---------------------------------------------------
@@ -221,6 +242,8 @@ export class Stage {
   // -- camera -----------------------------------------------------------------
 
   setOrbit(mode: OrbitMode): void {
+    this.orbit = mode;
+    this.setTouch();
     const c = this.controls;
     if (mode === 'free') {
       c.minAzimuthAngle = -Infinity;
@@ -511,7 +534,7 @@ export class Stage {
   }
 
   private onPointerDown = (event: PointerEvent): void => {
-    if (!this.interactive || !event.isPrimary) return;
+    if (!this.swiping || !event.isPrimary) return;
     const hit = this.pick(event);
     if (!hit) return;
     // Swiping the cube turns a layer; dragging the background looks around.
@@ -571,8 +594,11 @@ export class Stage {
     if (this.float) this.spinner.position.y = Math.sin(seconds * 1.3) * 1.6;
     if (this.arrow.visible) this.aimArrow(seconds);
 
-    if (this.dirty || moved || pulsing || this.float || this.arrow.visible || this.ticks.size > 0) {
+    const turning = this.dirty || moved || this.ticks.size > 0;
+    const idling = pulsing || this.float || this.arrow.visible;
+    if (turning || (idling && now - this.drawn > IDLE_FRAME_MS)) {
       this.dirty = false;
+      this.drawn = now;
       this.renderer.render(this.scene, this.camera);
     }
   };

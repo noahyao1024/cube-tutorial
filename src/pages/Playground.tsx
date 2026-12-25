@@ -96,7 +96,7 @@ export function PlaygroundPage() {
         >
           <div className="deck">
             <div className="deck-row deck-buttons">
-              <button type="button" className="btn btn-gold" onClick={() => void scramble()} disabled={mixing || coach.watching}>
+              <button type="button" className="btn btn-gold" onClick={() => void scramble()} disabled={!stage || mixing || coach.watching}>
                 <ShuffleIcon /> {t('Mix it up', '打乱')}
               </button>
               <button type="button" className="btn" onClick={coach.undo} disabled={!session.canUndo || mixing || coach.watching}>

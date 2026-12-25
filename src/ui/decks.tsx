@@ -62,22 +62,28 @@ export function DemoDeck({ stage, scene, onCopy }: { stage: Stage | null; scene:
     if (player) player.ms = ms;
   }, [player, ms]);
 
+  const index = player?.index ?? 0;
+  const active = player?.active ?? -1;
+  const atEnd = !!player?.atEnd;
+
   // The pink arrow shows the move that is turning, or the one that comes next.
-  const at = player ? (player.active >= 0 ? player.active : player.index) : 0;
-  const arrow = player && at < moves.length && !(player.active >= 0 && player.active < player.index) ? moves[at] : null;
+  const at = active >= 0 ? active : index;
+  const arrow = player && at < moves.length && !(active >= 0 && active < index) ? moves[at] : null;
   useEffect(() => {
     stage?.setArrow(arrow);
   }, [stage, arrow, at]);
 
-  if (!player || moves.length === 0) return null;
+  // Without the 3D cube (still on its way, or this browser cannot draw it) there is nothing to play,
+  // but copying the moves works.
+  if (moves.length === 0) return null;
   return (
     <div className="deck">
       <div className="deck-row">
         <div className="transport">
-          <button type="button" className="round" onClick={() => player.jump(0)} disabled={player.index === 0 && player.active < 0} aria-label={t('Start again', '从头开始')} title={t('Start again', '从头开始')}>
+          <button type="button" className="round" onClick={() => player?.jump(0)} disabled={!player || (index === 0 && active < 0)} aria-label={t('Start again', '从头开始')} title={t('Start again', '从头开始')}>
             <RestartIcon />
           </button>
-          <button type="button" className="round" onClick={() => void player.back()} disabled={player.index === 0} aria-label={t('One move back', '退一步')} title={t('One move back', '退一步')}>
+          <button type="button" className="round" onClick={() => void player?.back()} disabled={!player || index === 0} aria-label={t('One move back', '退一步')} title={t('One move back', '退一步')}>
             <StepBackIcon />
           </button>
           <button
@@ -85,22 +91,23 @@ export function DemoDeck({ stage, scene, onCopy }: { stage: Stage | null; scene:
             className="round round-main"
             onClick={() => {
               wake();
-              if (player.playing) player.pause();
-              else void player.play();
+              if (player?.playing) player.pause();
+              else void player?.play();
             }}
-            aria-label={player.playing ? t('Pause', '暂停') : t('Play', '播放')}
+            disabled={!player}
+            aria-label={player?.playing ? t('Pause', '暂停') : t('Play', '播放')}
           >
-            {player.playing ? <PauseIcon /> : <PlayIcon />}
+            {player?.playing ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <button type="button" className="round" onClick={() => void player.next()} disabled={player.atEnd} aria-label={t('One move forward', '走一步')} title={t('One move forward', '走一步')}>
+          <button type="button" className="round" onClick={() => void player?.next()} disabled={!player || atEnd} aria-label={t('One move forward', '走一步')} title={t('One move forward', '走一步')}>
             <StepForwardIcon />
           </button>
         </div>
-        <AlgStrip groups={groups} index={player.index} active={player.active} onPick={(n) => player.jump(n)} />
+        <AlgStrip groups={groups} index={index} active={active} onPick={(n) => player?.jump(n)} />
       </div>
       <div className="deck-foot">
         <p className="deck-words" aria-live="polite">
-          {player.atEnd ? (
+          {atEnd ? (
             t('Done. Press play to watch again.', '放完了。按播放可以再看一遍。')
           ) : (
             <>

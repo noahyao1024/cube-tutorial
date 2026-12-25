@@ -7,7 +7,7 @@ import { stageName, useLang, useT } from '../i18n';
 import { sceneStart } from '../courses/scene';
 import type { Lesson, Scene, Slide, Task } from '../courses/types';
 import { chime, wake } from '../lib/sound';
-import { fixProgress, markDone, reducedMotion, settings, useStore } from '../lib/store';
+import { fixAt, markDone, reducedMotion, settings, useStore } from '../lib/store';
 import { href } from '../router';
 import type { Stage } from '../view/Stage';
 import { Confetti, LevelFigure, Mira, Note, SizeRuler, cx } from '../ui/bits';
@@ -289,7 +289,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                   {task?.kind === 'practice' && lesson.step && (
                     <p className="own-cube-link">
                       <HandIcon /> {t('Got your own cube?', '手里有自己的魔方？')}{' '}
-                      <a href={href.fix} onClick={() => fixProgress.set({ step: lesson.step! })}>
+                      <a href={href.fix} onClick={() => fixAt(lesson.step!)}>
                         {t(`Do step ${lesson.step} on it, with “Fix my cube”`, `用“还原我的魔方”在它上面做第 ${lesson.step} 步`)}
                       </a>
                     </p>
