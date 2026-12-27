@@ -45,6 +45,8 @@ export interface Scene {
   /** Name the six sides around the cube, in words or with the letters cubers use. */
   labels?: 'words' | 'letters';
   view?: ViewName;
+  /** From where to look once the moves are made, when the piece has gone out of sight. */
+  end?: ViewName;
   /** What a small picture of the scene shows, where that is not what the big cube shows once it is lined up. */
   poster?: { view?: ViewName; glow?: string[]; /** As the scene starts, before anything is lined up. */ start?: boolean };
   orbit?: OrbitMode;

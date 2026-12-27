@@ -177,8 +177,10 @@ export class CubeView {
           m.metalness = 1;
           m.roughness = 0.07;
         }
-        if (cubie.look === 'dim') {
-          m.color.lerp(dimColor, 0.72);
+        // Among six bright colors a glowing piece would not stand out: in X-ray the others fade.
+        const fade = cubie.look === 'dim' ? 0.72 : cubie.look === 'plain' && this.glowing && this.skin === 'xray' ? 0.6 : 0;
+        if (fade) {
+          m.color.lerp(dimColor, fade);
           m.metalness *= 0.25;
           m.roughness = 0.75;
         }
@@ -195,7 +197,7 @@ export class CubeView {
     return true;
   }
 
-  /** How pink the glowing pieces are, from 0 to 1. In X-ray they keep their color, and only the edges glow. */
+  /** How brightly the glowing pieces shine, from 0 to 1. They are always pink. In X-ray they keep their color, and only the edges glow. */
   blush(much: number): void {
     for (const cubie of this.cubies.values()) {
       if (cubie.look !== 'glow') continue;
@@ -206,10 +208,10 @@ export class CubeView {
           m.emissiveIntensity = much * 0.3;
           continue;
         }
-        m.color.copy(SHINE[this.skin]).lerp(PINK, much);
-        m.metalness = 1 - much;
-        m.roughness = 0.07 + much * 0.43;
-        m.emissiveIntensity = much * 0.45;
+        m.color.copy(PINK);
+        m.metalness = 0;
+        m.roughness = 0.5;
+        m.emissiveIntensity = 0.1 + much * 0.35;
       }
     }
   }

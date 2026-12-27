@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { parseAlg } from '../cube/notation';
 import { Practice } from '../cube/practice';
 import { STAGES, practiceState } from '../cube/solver';
@@ -168,6 +168,13 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
     setBurst((n) => n + 1);
   }, [finished, lesson.id, stage]);
 
+  // "Next" is at the bottom of a page. The page after it starts at its top, with the cube in sight.
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const top = grid.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) window.scrollBy({ top: top - 12 });
+  }, [at]);
+
   const go = (to: number) => {
     wake();
     setAt(Math.max(0, Math.min(total, to)));
@@ -202,7 +209,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
         </ol>
       </nav>
 
-      <div className="lesson-grid">
+      <div className="lesson-grid" ref={grid}>
         <CubeStage stage={stage} onReady={setStage} sheet={sheet} homeView={scene.view ?? 'home'}>
           {finished ? null : own ? (
             <CopyDeck

@@ -40,6 +40,13 @@ export function LettersSwitch() {
   );
 }
 
+/** Some examples end with their piece on the far side. Then the cube is shown from there when the moves are done. */
+export function useEndView(stage: Stage | null, scene: Scene, done: boolean): void {
+  useEffect(() => {
+    if (scene.end) stage?.setView(done ? scene.end : (scene.view ?? 'home'));
+  }, [stage, scene, done]);
+}
+
 // ---------------------------------------------------------------------------
 // Watching: play an example through, one move at a time
 
@@ -76,6 +83,7 @@ export function DemoDeck({ stage, scene, onCopy, children }: { stage: Stage | nu
   const index = player?.index ?? 0;
   const active = player?.active ?? -1;
   const atEnd = !!player?.atEnd;
+  useEndView(stage, scene, atEnd);
 
   // The pink arrow shows the move that is turning, or the one that comes next.
   const at = active >= 0 ? active : index;
@@ -304,7 +312,7 @@ export function useCoach(stage: Stage | null, session: Practice | null, options:
 
 const slipText = (slip: NonNullable<Coach['slip']>, t: T): string =>
   slip === 'wrong'
-    ? t('Not that one. Look for the glowing picture.', '不是这个。找一找发光的图片。')
+    ? t('Not that one. Look for the picture with the pink frame.', '不是这个。找一找有粉色框的那张图。')
     : t('That turn would break what you have built. Try another one.', '这样转会弄坏已经拼好的部分。换一个试试。');
 
 /** What the coach is asking for right now: a reason and its moves. */

@@ -19,7 +19,7 @@ import { Copier } from '../view/Copier';
 import type { Stage } from '../view/Stage';
 import { useInView } from './ask';
 import { Cap, Mira, cx } from './bits';
-import { DemoDeck, PaceSwitch } from './decks';
+import { DemoDeck, PaceSwitch, useEndView } from './decks';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CloseIcon, HandIcon, PlayIcon, RestartIcon, SearchIcon, StarIcon } from './icons';
 import { SayButton, VoiceSwitch } from './voice';
 
@@ -82,6 +82,7 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
   const glowing = useMemo(() => resolvePieces(scene.glow, sceneStart(scene)).filter((i) => pieceKind(i) !== 'center').length, [scene]);
   useAwake();
   useInView(root, `${JSON.stringify(step)}${help}`);
+  useEndView(stage, scene, step.kind === 'done');
 
   // One copier per example, with its pieces lit up.
   useEffect(() => {
@@ -256,7 +257,6 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
     const hint = hintOf(step.group);
     const label = [
       g.label && phrase(step.kind === 'trick' && (g.times ?? 1) > 1 ? `${g.label} ×${g.times}` : g.label, lang),
-      step.kind === 'move' && place.of > 1 && t(`turn ${place.index} of ${place.of}`, `第 ${place.index} 下，共 ${place.of} 下`),
       times > 1 && t(`time ${time} of ${times}`, `第 ${time} 遍，共 ${times} 遍`),
     ].filter(Boolean);
     if (step.kind === 'trick') {
@@ -298,7 +298,10 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
       body = (
         <>
           <div className="copy-card">
-            <p className="copy-label">{label.join(' · ')}</p>
+            <p className="copy-label">
+              {label.join(' · ')}
+              {place.of > 1 && <span className="copy-count"> · {t(`turn ${place.index} of ${place.of}`, `第 ${place.index} 下，共 ${place.of} 下`)}</span>}
+            </p>
             <div className="copy-now">
               <Cap move={move} size="big" />
               <div className="copy-now-text">

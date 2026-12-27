@@ -221,7 +221,7 @@ export const MIRROR_LESSONS: Lesson[] = [
       {
         title: 'The tile lies under the cube',
         body: ['The flat face looks down.', 'Turn the front **two** times. The tile flips up to the top.'],
-        scene: demo('towerUnder', 0, 3, { view: 'front' }),
+        scene: demo('towerUnder', 0, 3, { view: 'below', end: 'home' }),
       },
       {
         title: 'Your turn',

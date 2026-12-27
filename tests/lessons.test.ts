@@ -161,4 +161,22 @@ describe('fix my cube guide', () => {
       for (const share of shares.slice(0, 3)) expect(share, where).toBeGreaterThan(1 / 3);
     }
   });
+
+  it('the piece an example is about is in sight when it opens, and when it ends', () => {
+    const examples = [
+      ...everyLook.map(({ look, where }) => ({ scene: look.scene, where })),
+      ...MIRROR_LESSONS.flatMap((lesson) => lesson.slides.flatMap((slide, i) => (slide.scene ? [{ scene: slide.scene, where: `${lesson.id} page ${i + 1}` }] : []))),
+    ];
+    let checked = 0;
+    for (const { scene, where } of examples) {
+      const start = sceneStart(scene);
+      const about = resolvePieces(scene.glow, start).filter((i) => pieceKind(i) !== 'center');
+      if (about.length !== 1 || !sceneMoves(scene).length) continue;
+      checked++;
+      expect(shown(start, about[0], scene.view ?? 'home'), `${where}, at the start`).toBeGreaterThan(1 / 3);
+      const end = sceneMoves(scene).reduce((s, part) => s.apply(part.moves), start.clone());
+      expect(shown(end, about[0], scene.end ?? scene.view ?? 'home'), `${where}, at the end`).toBeGreaterThan(1 / 3);
+    }
+    expect(checked).toBeGreaterThan(25);
+  });
 });

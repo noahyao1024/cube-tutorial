@@ -693,15 +693,19 @@ button.cap-next {
   color: var(--ink-soft);
 }
 
+/* Six turns side by side, and below each one the same turn the other way. */
 .pad {
+  container-type: inline-size;
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 10px 18px;
 }
 
+/* On a narrow phone the pictures shrink, so that all six fit. */
 .pad .cap {
-  --cap: 40px;
+  --cap: clamp(22px, calc((100cqi - 30px) / 6 - 12px), 40px);
   padding: 4px;
 }
 
@@ -713,7 +717,8 @@ button.cap-next {
 
 .pad-more {
   display: grid;
-  grid-template-columns: repeat(2, auto);
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
   gap: 8px 6px;
 }
 
@@ -2146,6 +2151,10 @@ button.cap-next {
   color: var(--ink-soft);
 }
 
+.copy-count {
+  display: none;
+}
+
 .copy-now {
   display: flex;
   align-items: center;
@@ -2343,6 +2352,50 @@ button.cap-next {
     min-height: clamp(280px, calc(100vh - 430px), 540px);
     min-height: clamp(280px, calc(100svh - 430px), 540px);
   }
+
+  /* Watching an example: the buttons under the cube stay on the screen too. */
+  .lesson .stage:has(.transport) .stage-board {
+    min-height: clamp(270px, calc(100vh - 410px), 540px);
+    min-height: clamp(270px, calc(100svh - 410px), 540px);
+  }
+
+  /* "Your turn" pages: what to do stays right under the cube, however long the page beside it is. */
+  .lesson-grid:has(.stage .coach) {
+    align-items: start;
+  }
+
+  .lesson-grid:has(.stage .coach) .stage {
+    position: sticky;
+    top: 16px;
+  }
+
+  .stage:has(.coach) .stage-board {
+    min-height: clamp(300px, calc(100vh - 310px), 540px);
+    min-height: clamp(300px, calc(100svh - 310px), 540px);
+  }
+
+  /* Pictures to choose from need more room. */
+  .fix .stage:has(.ask) .stage-board {
+    min-height: clamp(230px, calc(100vh - 475px), 600px);
+    min-height: clamp(230px, calc(100svh - 475px), 600px);
+  }
+
+  .fix .stage:has(.copy-next) .stage-board {
+    min-height: clamp(230px, calc(100vh - 525px), 540px);
+    min-height: clamp(230px, calc(100svh - 525px), 540px);
+  }
+}
+
+/* The last card holds the answers for the next piece, and nothing turns any more: no need for a speed. */
+.copy-next .copy-top {
+  display: none;
+}
+
+/* A tablet held upright, or a big screen: the pictures can be bigger. */
+@media (min-width: 561px) and (min-height: 1000px) {
+  .answer:not(.answer-goal) .still {
+    height: 142px;
+  }
 }
 
 /* -- "smooth": a piece lines up with the center below it, or makes a bump -------------- */
@@ -2433,10 +2486,6 @@ button.cap-next {
   /* The last card holds the answers for the next piece: more words, so fewer frills. */
   .copy-next {
     padding-bottom: 10px;
-  }
-
-  .copy-next .copy-top {
-    display: none;
   }
 
   .copy-next .copy-done {
@@ -2551,10 +2600,14 @@ button.cap-next {
   }
 }
 
-/* The smallest phones: the line above the move already says "move 2 of 4", so the strip goes. */
+/* The smallest phones have no room for the row of small pictures: words say how far you are. */
 @media (max-width: 380px) {
   .copy-strip {
     display: none;
+  }
+
+  .copy-count {
+    display: inline;
   }
 
   .copy-title {

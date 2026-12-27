@@ -81,7 +81,7 @@ export const FIX_STEPS: FixStep[] = [
           return { ...scene, alg: [{ ...room, hint: 'Is there another tile above it? Turn the top until that spot is free.' }, tip] } as Scene;
         })(),
       },
-      { id: 'under', label: 'Its flat face looks down', hint: 'The tile lies under the cube', check: NEXT_TILE, scene: demo('towerUnder', 0, 3, { view: 'below' }) },
+      { id: 'under', label: 'Its flat face looks down', hint: 'The tile lies under the cube', check: NEXT_TILE, scene: demo('towerUnder', 0, 3, { view: 'below', end: 'home' }) },
     ],
     yes: 'All four are up!',
     lesson: 'tower',
@@ -98,7 +98,7 @@ export const FIX_STEPS: FixStep[] = [
         id: 'tile',
         label: 'Yes, there is a tile',
         check: 'That tile is down! Is there another tile on top?',
-        scene: withCenter(demo('crossAll', 2, 3, { view: 'front', glow: ['@UR'] })),
+        scene: withCenter(glowAt(demo('crossAll', 2, 3, { view: 'front' }), 'UF')),
       },
     ],
     yes: 'No, all four are down!',

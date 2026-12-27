@@ -314,49 +314,48 @@ export function FixPage() {
         <article className="notebook">
           {at === 0 && !checking && <Ready go={go} />}
           {at === SOLVED && !checking && <Solved go={go} />}
-          {(fix || checking) && (
+          {checking && (
             <>
-              {fix && (
-                <>
-                  <p className="eyebrow">{t(`Fix my cube · step ${at} of ${steps.length}`, `还原我的魔方 · 第 ${at} / ${steps.length} 步`)}</p>
-                  <h1>{fix.title}</h1>
-                  <div className="fix-goal">
-                    <span className="goal-tag">{t('Goal', '目标')}</span>
-                    <span>{fix.goal}</span>
-                    {look && (
-                      <button type="button" className="chip-toggle" onClick={ask}>
-                        <EyeIcon /> {t('Show the goal', '看目标')}
-                      </button>
-                    )}
-                  </div>
-                  {fix.figure === 'smooth' && <SmoothFigure />}
-                  {fix.tip && <Note>{fix.tip}</Note>}
-                </>
-              )}
-              {!checking && (
-                <div className="fix-help">
-                  <button type="button" className="btn" onClick={() => checkMyCube()}>
-                    <SearchIcon /> {t('Check my cube', '检查我的魔方')}
+              <p className="eyebrow">{t('Fix my cube', '还原我的魔方')}</p>
+              <h1>{t('Check my cube', '检查我的魔方')}</h1>
+              <p>{t('Compare your cube with the one on the screen. Then say yes or no.', '比一比你的魔方和屏幕上的魔方，然后回答“是”或“不是”。')}</p>
+              <p>{t('We begin at the bottom and go up. The first “no” shows us the step to do.', '我们从底层开始，一步一步往上看。第一个“不是”，就是该做的那一步。')}</p>
+              {asked > 0 && <SmoothFigure />}
+            </>
+          )}
+          {fix && !checking && (
+            <>
+              <p className="eyebrow">{t(`Fix my cube · step ${at} of ${steps.length}`, `还原我的魔方 · 第 ${at} / ${steps.length} 步`)}</p>
+              <h1>{fix.title}</h1>
+              <div className="fix-goal">
+                <span className="goal-tag">{t('Goal', '目标')}</span>
+                <span>{fix.goal}</span>
+                {look && (
+                  <button type="button" className="chip-toggle" onClick={ask}>
+                    <EyeIcon /> {t('Show the goal', '看目标')}
                   </button>
-                  <p>{t('Is something wrong? Answer yes or no, and we find the right step.', '哪里不对吗？回答“是”或“不是”，我们帮你找到该做的那一步。')}</p>
-                </div>
-              )}
+                )}
+              </div>
+              {fix.figure === 'smooth' && <SmoothFigure />}
+              {fix.tip && <Note>{fix.tip}</Note>}
+              <div className="fix-help">
+                <button type="button" className="btn" onClick={() => checkMyCube()}>
+                  <SearchIcon /> {t('Check my cube', '检查我的魔方')}
+                </button>
+                <p>{t('Is something wrong? Answer yes or no, and we find the right step.', '哪里不对吗？回答“是”或“不是”，我们帮你找到该做的那一步。')}</p>
+              </div>
               <p className="fix-saved">{t('Need a break? Put your cube down just as it is. This page remembers where you are.', '想休息一下？把魔方原样放好。这个页面会记住你做到哪里。')}</p>
-              {fix && (
-                <>
-                  <div className="notebook-nav">
-                    <button type="button" className="btn btn-quiet" onClick={() => go(at - 1)}>
-                      <ArrowLeftIcon /> {at === 1 ? t('Start', '开头') : t(`Step ${at - 1}`, `第 ${at - 1} 步`)}
-                    </button>
-                    <button type="button" className="btn btn-quiet" onClick={() => go(at + 1)}>
-                      {at === steps.length ? t('Solved!', '还原了！') : t(`Step ${at + 1}`, `第 ${at + 1} 步`)} <ArrowRightIcon />
-                    </button>
-                  </div>
-                  <a className="fix-lesson" href={href.lesson(fix.lesson)}>
-                    {t(`Need more help? Watch the lesson for step ${at}`, `还需要帮忙？去看第 ${at} 步的课`)}
-                  </a>
-                </>
-              )}
+              <div className="notebook-nav">
+                <button type="button" className="btn btn-quiet" onClick={() => go(at - 1)}>
+                  <ArrowLeftIcon /> {at === 1 ? t('Start', '开头') : t(`Step ${at - 1}`, `第 ${at - 1} 步`)}
+                </button>
+                <button type="button" className="btn btn-quiet" onClick={() => go(at + 1)}>
+                  {at === steps.length ? t('Solved!', '还原了！') : t(`Step ${at + 1}`, `第 ${at + 1} 步`)} <ArrowRightIcon />
+                </button>
+              </div>
+              <a className="fix-lesson" href={href.lesson(fix.lesson)}>
+                {t(`Need more help? Watch the lesson for step ${at}`, `还需要帮忙？去看第 ${at} 步的课`)}
+              </a>
             </>
           )}
         </article>

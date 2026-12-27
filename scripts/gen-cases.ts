@@ -100,23 +100,28 @@ const TESTS: Record<string, Test> = {
   lastNone: (m) => all(m, 'topcorners', 'cycle-any', 'face', 'cycle'),
 };
 
-/** What must be easy to see: after so many parts, from this side, whatever sits in these places. */
+/**
+ * What must be easy to see: after so many parts, from this side, whatever sits in these places.
+ * "@2" is the piece that part 2 is about, wherever it is. That part goes and fetches it, so it is
+ * enough when it can be found: a third of it says as much as half of a piece to look at closely.
+ */
 type Look = [after: number, view: ViewName, ...cells: string[]];
+const FOUND = 1.6;
 
 /** The pictures and pages each example is used for (fix.ts and lessons.ts). */
 const LOOKS: Record<string, Look[]> = {
   towerRight: [[0, 'home', 'FR'], [1, 'home', 'FR'], [2, 'home', 'UR']],
   towerLeft: [[0, 'left', 'FL'], [1, 'left', 'FL'], [2, 'left', 'UL']],
   towerStanding: [[1, 'home', 'UF'], [2, 'home', 'FR']],
-  towerUnder: [[2, 'below', 'DF'], [2, 'front', 'DF']],
-  crossAll: [[0, 'front', 'UF'], [1, 'front', 'UF', 'F'], [3, 'front', 'UF'], [4, 'front', 'UF', 'F']],
-  cornerRight: [[1, 'home', 'UFR'], [2, 'home', 'UFR', 'F']],
-  cornerLeft: [[1, 'left', 'UFL'], [2, 'left', 'UFL', 'F']],
-  cornerFlat: [[2, 'home', 'UFR'], [3, 'home', 'UFR']],
-  cornerStuck: [[1, 'home', 'DFR'], [2, 'home', 'UFR']],
-  edgeRight: [[1, 'home', 'UF'], [2, 'home', 'UF', 'F', 'R'], [3, 'left', 'FL']],
-  edgeLeft: [[1, 'left', 'UF'], [2, 'left', 'UF', 'F', 'L'], [3, 'home', 'FR']],
-  edgeStuck: [[1, 'home', 'FR'], [2, 'home', 'UF']],
+  towerUnder: [[0, 'below', '@0'], [2, 'below', 'DF'], [3, 'home', 'UF']],
+  crossAll: [[0, 'front', 'UF'], [1, 'front', 'UF', 'F'], [2, 'front', '@2'], [3, 'front', 'UF'], [4, 'front', 'UF', 'F']],
+  cornerRight: [[0, 'home', '@0'], [1, 'home', 'UFR'], [2, 'home', 'UFR', 'F'], [3, 'home', 'DFR']],
+  cornerLeft: [[0, 'left', '@0'], [1, 'left', 'UFL'], [2, 'left', 'UFL', 'F'], [3, 'left', 'DFL']],
+  cornerFlat: [[0, 'home', '@0'], [2, 'home', 'UFR'], [3, 'home', 'UFR']],
+  cornerStuck: [[0, 'home', '@0'], [1, 'home', 'DFR'], [2, 'home', 'UFR']],
+  edgeRight: [[0, 'home', '@0'], [1, 'home', 'UF'], [2, 'home', 'UF', 'F', 'R'], [3, 'left', 'FL']],
+  edgeLeft: [[0, 'left', '@0'], [1, 'left', 'UF'], [2, 'left', 'UF', 'F', 'L'], [3, 'home', 'FR']],
+  edgeStuck: [[0, 'home', '@0'], [1, 'home', 'FR'], [2, 'home', 'UF']],
   topDot: [[0, 'top', 'U'], [2, 'top', 'UB', 'UL']],
   topL: [[1, 'top', 'UB', 'UL'], [2, 'top', 'UL', 'UR']],
   topLine: [[1, 'top', 'UL', 'UR']],
@@ -133,7 +138,11 @@ function clearness(looks: Look[], start: CubeState, parts: Chunk[]): number {
   const shares = looks.flatMap(([after, view, ...cells]) => {
     const s = start.clone();
     for (const part of parts.slice(0, after)) s.apply(part.moves);
-    return cells.map((cell) => shown(s, s.cubieAt(cellFromName(cell)), view));
+    return cells.map((cell) =>
+      cell.startsWith('@')
+        ? Math.min(1, FOUND * shown(s, pieceIndex(parts[Number(cell.slice(1))].pieces![0]), view))
+        : shown(s, s.cubieAt(cellFromName(cell)), view),
+    );
   });
   return Math.min(...shares) + shares.reduce((sum, n) => sum + n, 0) / shares.length / 10;
 }
