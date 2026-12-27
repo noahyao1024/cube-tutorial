@@ -164,8 +164,10 @@ button {
   border-radius: 10px;
 }
 
-.top-nav a:hover {
-  background: var(--card);
+@media (hover: hover) {
+  .top-nav a:hover {
+    background: var(--card);
+  }
 }
 
 .top-nav a.here {
@@ -216,9 +218,11 @@ button {
   transition: transform 0.08s, box-shadow 0.08s;
 }
 
-.btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 5px 0 var(--ink);
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--ink);
+  }
 }
 
 .btn:active {
@@ -796,8 +800,10 @@ button.cap-next {
   text-decoration: none;
 }
 
-.back:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .back:hover {
+    text-decoration: underline;
+  }
 }
 
 .dots,
@@ -1233,9 +1239,11 @@ button.cap-next {
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.cube-card-open:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 8px 8px 0 var(--ink);
+@media (hover: hover) {
+  .cube-card-open:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--ink);
+  }
 }
 
 .cube-card-open h3 {
@@ -1422,9 +1430,11 @@ button.cap-next {
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.lesson-row:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--ink);
+@media (hover: hover) {
+  .lesson-row:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
 }
 
 .lesson-row-next {
@@ -1592,8 +1602,10 @@ button.cap-next {
   cursor: pointer;
 }
 
-.fix-jump button:hover {
-  background: var(--gold-pale);
+@media (hover: hover) {
+  .fix-jump button:hover {
+    background: var(--gold-pale);
+  }
 }
 
 .fix-jump small {
@@ -1744,8 +1756,10 @@ button.cap-next {
   cursor: pointer;
 }
 
-.answer:hover {
-  background: var(--gold-pale);
+@media (hover: hover) {
+  .answer:hover {
+    background: var(--gold-pale);
+  }
 }
 
 .answer:active {
@@ -1811,8 +1825,10 @@ button.cap-next {
   grid-column: auto;
 }
 
-.answer-goal:hover {
-  background: #cdf0dc;
+@media (hover: hover) {
+  .answer-goal:hover {
+    background: #cdf0dc;
+  }
 }
 
 .answer-goal .still {
@@ -1853,8 +1869,10 @@ button.cap-next {
   border-radius: 16px;
 }
 
-.hero-fix:hover {
-  background: var(--gold-pale);
+@media (hover: hover) {
+  .hero-fix:hover {
+    background: var(--gold-pale);
+  }
 }
 
 .hero-fix b {

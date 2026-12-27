@@ -1,7 +1,7 @@
 // Questions about the learner's own cube. The page cannot see it, so it asks,
 // and an answer is a picture to tap: "which one looks like yours?"
 
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type MouseEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { type FixStep, checkAfter } from '../courses/mirror/fix';
 import { posterOf } from '../courses/mirror/scenes';
 import type { Scene } from '../courses/types';
@@ -33,6 +33,25 @@ export function useInView(root: RefObject<HTMLElement | null>, card: unknown): v
     });
     return () => cancelAnimationFrame(id);
   }, [root, card]);
+}
+
+/** How long a new card is looked at before a tap can be meant for it, in ms. */
+const CALM = 500;
+
+/**
+ * Quick fingers tap twice. The second tap would land on the card that has just come: it would skip a turn,
+ * or answer a question nobody has read. Give the result to the panel as `onClickCapture`.
+ */
+export function useCalm(card: unknown): (event: MouseEvent) => void {
+  const since = useRef(0);
+  useLayoutEffect(() => {
+    since.current = performance.now();
+  }, [card]);
+  return (event) => {
+    if (performance.now() - since.current >= CALM) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 }
 
 /** A small picture of a scene, drawn with the page's own 3D cube. Stays empty where 3D does not work. */
@@ -83,8 +102,9 @@ export function AskDeck({ stage, step, answers, found, onPick, onCheck }: { stag
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   useInView(root, step);
+  const calm = useCalm(step);
   return (
-    <div className="deck ask" ref={root}>
+    <div className="deck ask" ref={root} onClickCapture={calm}>
       {found && (
         <p className="ask-found">
           <CheckIcon size={20} /> {found}
@@ -115,6 +135,7 @@ export function CheckDeck({ steps, asked, onAsk, onGo, onClose }: { steps: FixSt
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   useInView(root, asked);
+  const calm = useCalm(asked);
   const step = steps[asked - 1];
   const answer = (yes: boolean) => {
     wake();
@@ -170,7 +191,7 @@ export function CheckDeck({ steps, asked, onAsk, onGo, onClose }: { steps: FixSt
     );
   }
   return (
-    <div className="deck copy check" ref={root}>
+    <div className="deck copy check" ref={root} onClickCapture={calm}>
       <div className="copy-top">
         <span className="copy-title">
           <SearchIcon /> {t('Check my cube', '检查我的魔方')}

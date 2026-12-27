@@ -93,6 +93,8 @@ It will. Nobody makes 150 turns without a slip, least of all a child, and on a m
 - **Oops** on every turn card says how to put a wrong turn right. Turned the wrong way? Then the same turn two times: the
   first one takes it back, the second one does it.
 - **It does not work** on every "turn until" card says what that can mean.
+- **Two quick taps count as one.** A new card ignores taps for half a second. Otherwise a second tap on "Done" would skip
+  a turn, or answer a question nobody has read.
 - **No endless "again".** A trick that is repeated until something happens can only be needed so many times (`most` in a
   scene). After that a "not yet" means that a turn went wrong, and the page says so.
 - **Check my cube** finds the step to do: it goes through the goals from the bottom up, asks yes or no with a picture of

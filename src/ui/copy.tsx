@@ -17,7 +17,7 @@ import { PACE_MS, fixAt, fixProgress, reducedMotion, setKnown, settings, useStor
 import { go as goTo, href } from '../router';
 import { Copier } from '../view/Copier';
 import type { Stage } from '../view/Stage';
-import { useInView } from './ask';
+import { useCalm, useInView } from './ask';
 import { Cap, Mira, cx } from './bits';
 import { DemoDeck, PaceSwitch, useEndView } from './decks';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CloseIcon, HandIcon, PlayIcon, RestartIcon, SearchIcon, StarIcon } from './icons';
@@ -83,6 +83,7 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
   useAwake();
   useInView(root, `${JSON.stringify(step)}${help}`);
   useEndView(stage, scene, step.kind === 'done');
+  const calm = useCalm(step);
 
   // One copier per example, with its pieces lit up.
   useEffect(() => {
@@ -197,12 +198,12 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
       if (forward && step.kind !== 'done') {
         event.preventDefault();
         event.stopPropagation();
-        // A question needs a real answer: "yes" or "not yet" is tapped.
-        if (step.kind !== 'ask' && step.kind !== 'lost') done();
+        // A question needs a real answer: "yes" or "not yet" is tapped. A key held down counts once.
+        if (step.kind !== 'ask' && step.kind !== 'lost' && !event.repeat) done();
       } else if (event.key === 'ArrowLeft' && step.kind !== 'ready') {
         event.preventDefault();
         event.stopPropagation();
-        goBack();
+        if (!event.repeat) goBack();
       } else if (event.key === 'Escape') onExit();
     };
     window.addEventListener('keydown', onKey, true);
@@ -491,7 +492,7 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
 
   const share = plan.moves.length ? plan.movesBefore(step) / plan.moves.length : 0;
   return (
-    <div className={cx('deck copy', step.kind === 'done' && !!guide && 'copy-next')} ref={root}>
+    <div className={cx('deck copy', step.kind === 'done' && !!guide && 'copy-next')} ref={root} onClickCapture={calm}>
       <div className="copy-top">
         <span className="copy-title">
           <HandIcon /> {t('Your cube', '你的魔方')}
