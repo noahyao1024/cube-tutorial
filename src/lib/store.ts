@@ -49,9 +49,28 @@ export interface Settings {
   lang: Lang;
   /** Read the steps aloud while copying moves onto a real cube. */
   voice: boolean;
+  /** Show the letters cubers write next to the turn pictures. */
+  letters: boolean;
+  /** Tricks the learner knows by heart, by English name. They get them on one card, not turn by turn. */
+  known: string[];
 }
 
-export const settings = createStore<Settings>('cubelab.settings.v1', { sound: true, xray: false, skin: 'gold', arrows: true, pace: 'normal', lang: detectLang(), voice: true });
+export const settings = createStore<Settings>('cubelab.settings.v1', {
+  sound: true,
+  xray: false,
+  skin: 'gold',
+  arrows: true,
+  pace: 'normal',
+  lang: detectLang(),
+  voice: true,
+  letters: false,
+  known: [],
+});
+
+export const setKnown = (trick: string, on: boolean): void => {
+  const others = settings.get().known.filter((name) => name !== trick);
+  settings.set({ known: on ? [...others, trick] : others });
+};
 
 export const PACE_MS: Record<Settings['pace'], number> = { slow: 900, normal: 480, fast: 240 };
 
@@ -71,15 +90,27 @@ export interface FixPlace {
   step: number;
   /** What their cube looked like: the id of the answer they tapped. */
   look: string | null;
-  /** Copying onto their own cube, not just watching. Stays on from one example to the next. */
+  /** Copying onto their own cube. Off for someone who only wants to watch the examples. */
   own: boolean;
   /** How far they are in copying this example. */
   copy: CopyStep | null;
+  /** "Check my cube": the step whose goal it is asking about. 0 before the first question, null when it is not open. */
+  check: number | null;
 }
 
-export const fixProgress = createStore<FixPlace>('cubelab.fix.v1', { step: 0, look: null, own: false, copy: null });
+/** Someone halfway through the first version of the guide keeps their step. Its last two steps were the other way round. */
+function placeInVersion1(): Partial<FixPlace> {
+  try {
+    const { step } = JSON.parse(localStorage.getItem('cubelab.fix.v1') ?? '{}') as Partial<FixPlace>;
+    return step ? { step: step === 8 ? 7 : step } : {};
+  } catch {
+    return {};
+  }
+}
+
+export const fixProgress = createStore<FixPlace>('cubelab.fix.v2', { step: 0, look: null, own: true, copy: null, check: null, ...placeInVersion1() });
 
 /** Go to the start of a step. */
-export const fixAt = (step: number): void => fixProgress.set({ step, look: null, copy: null });
+export const fixAt = (step: number): void => fixProgress.set({ step, look: null, own: true, copy: null, check: null });
 
 export const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

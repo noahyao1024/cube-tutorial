@@ -429,6 +429,11 @@ button {
   flex-wrap: wrap;
 }
 
+.deck-hint {
+  max-width: 46em;
+  font-weight: 500;
+}
+
 .deck-words {
   display: flex;
   align-items: center;
@@ -506,71 +511,107 @@ button {
   color: #fff;
 }
 
-/* -- move keycaps ------------------------------------------------------------ */
+/* -- pictures of turns ------------------------------------------------------- */
 
+/* The gold part turns, the white part holds still. The same colors on every card. */
 .cap {
+  --cap: 44px;
+  position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  flex: none;
   gap: 1px;
-  min-width: 42px;
-  height: 44px;
-  padding: 0 9px;
+  padding: 3px;
+  border-radius: 12px;
+}
+
+.turn {
+  position: relative;
+  display: block;
+  width: var(--cap);
+  height: var(--cap);
+}
+
+.turn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.turn rect {
+  stroke: var(--ink);
+  stroke-width: 2.6;
+}
+
+.turn-still {
+  fill: #fff;
+}
+
+.turn-gold {
+  fill: var(--gold);
+}
+
+.turn-grid {
+  fill: none;
+  stroke: #b9c4e2;
+  stroke-width: 1.6;
+}
+
+.turn-arrow {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.turn-twice {
+  position: absolute;
+  right: -7%;
+  bottom: -7%;
+  padding: 0 3px;
   font-family: var(--font-mono);
   font-weight: 800;
-  font-size: 1.2rem;
-  line-height: 1;
-  color: var(--ink);
-  background: var(--card);
-  border: 2.5px solid var(--ink);
-  border-radius: 11px;
-  box-shadow: 0 3px 0 var(--ink);
-  white-space: nowrap;
-}
-
-.cap i {
-  align-self: flex-start;
-  margin-top: 0.34em;
-  font-style: normal;
-  font-size: 1.15em;
-  line-height: 0.7;
-  color: var(--marker);
-}
-
-.cap sub {
-  align-self: flex-end;
-  margin-bottom: 0.42em;
-  font-size: 0.62em;
-  line-height: 1;
-}
-
-/* A tick means "the other way", so those caps are inked in. */
-.cap-prime {
-  background: var(--ink);
+  font-size: calc(var(--cap) * 0.33);
+  line-height: 1.25;
   color: #fff;
+  background: var(--ink);
+  border-radius: 6px;
 }
 
-.cap-prime i {
-  color: var(--gold);
+.cap-letter {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: max(0.72rem, calc(var(--cap) * 0.28));
+  line-height: 1;
 }
 
-.cap-whole {
-  border-radius: 999px;
-  font-style: italic;
+.cap-word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .cap-small {
-  min-width: 28px;
-  height: 28px;
-  padding: 0 6px;
-  font-size: 0.86rem;
-  border-width: 2px;
-  border-radius: 8px;
-  box-shadow: 0 2px 0 var(--ink);
+  --cap: 34px;
+  padding: 0;
   vertical-align: middle;
 }
 
+.cap-big {
+  --cap: 92px;
+}
+
 button.cap {
+  padding: 5px;
+  color: inherit;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
   cursor: pointer;
 }
 
@@ -580,31 +621,25 @@ button.cap:active {
 }
 
 .cap-done {
-  opacity: 0.4;
+  opacity: 0.32;
+}
+
+button.cap-done {
   box-shadow: none;
-  transform: translateY(3px);
 }
 
 .cap-next {
-  background: var(--gold);
-  color: var(--ink);
+  background: var(--gold-pale);
+  box-shadow: 0 0 0 3px var(--marker);
+}
+
+button.cap-next {
   animation: wanted 1.1s ease-in-out infinite;
 }
 
-.cap-next i {
-  color: var(--marker);
-}
-
 .cap-now {
-  background: var(--marker);
-  border-color: var(--ink);
-  color: #fff;
-  transform: translateY(-3px);
-  box-shadow: 0 6px 0 var(--ink);
-}
-
-.cap-now i {
-  color: #fff;
+  background: #ffd9e3;
+  box-shadow: 0 0 0 3px var(--marker);
 }
 
 @keyframes wanted {
@@ -617,10 +652,10 @@ button.cap:active {
 
 .inline-caps {
   display: inline-flex;
-  gap: 4px;
-  margin: 0 2px;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 2px 4px;
   vertical-align: middle;
-  white-space: nowrap;
 }
 
 .alg {
@@ -665,16 +700,21 @@ button.cap:active {
   gap: 10px 18px;
 }
 
+.pad .cap {
+  --cap: 40px;
+  padding: 4px;
+}
+
 .pad-grid {
   display: grid;
   grid-template-columns: repeat(6, auto);
-  gap: 7px 6px;
+  gap: 8px 6px;
 }
 
-.pad-whole {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px 6px;
+.pad-more {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 8px 6px;
 }
 
 /* -- coach -------------------------------------------------------------------- */
@@ -938,6 +978,10 @@ button.cap:active {
   border-radius: 14px;
   box-shadow: 0 3px 0 var(--ink);
   cursor: pointer;
+}
+
+.quiz-option .cap {
+  --cap: 54px;
 }
 
 .quiz-letter {
@@ -1565,7 +1609,7 @@ button.cap:active {
   font-weight: 600;
 }
 
-.fix-goal-tag {
+.goal-tag {
   padding: 2px 8px;
   font-family: var(--font-mono);
   font-size: var(--t-xs);
@@ -1577,105 +1621,27 @@ button.cap:active {
   border-radius: 6px;
 }
 
-.fix-ask {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--t-md);
-  line-height: 1.35;
-}
-
-.fix-looks {
-  display: grid;
-  gap: 8px;
-}
-
-.fix-look {
-  color: var(--ink);
-}
-
-.fix-look:hover {
-  background: #f6f8fd;
-}
-
-.fix-look-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.fix-look-text small {
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
-}
-
-.fix-look-on,
-.fix-look-on:hover {
-  background: var(--gold-pale);
-  border-color: var(--ink);
-  box-shadow: 0 3px 0 var(--ink), 0 0 0 4px rgba(255, 61, 110, 0.35);
-}
-
-.fix-look-on .quiz-letter {
-  color: #fff;
-  background: var(--ink);
-}
-
-.fix-look-done .quiz-letter {
-  color: #fff;
-  background: var(--good);
-  border-color: var(--good);
-}
-
-.fix-todo {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  background: #f3f6fd;
-  border: 2.5px solid var(--blue);
-  border-radius: 14px;
-}
-
-.fix-todo-done {
-  background: #e2f6eb;
-  border-color: var(--good);
-  font-weight: 600;
-}
-
-.fix-copy {
+.fix-help {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: var(--t-sm);
-  color: var(--ink-soft);
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--grid);
 }
 
-.fix-copy svg {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 5px;
-  color: var(--ink);
-  background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-}
-
-.fix-repeat {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-  color: var(--blue-deep);
-}
-
-.fix-repeat svg {
+.fix-help .btn {
   flex: none;
 }
 
-.fix-lost {
+.fix-help p,
+.fix-saved {
+  font-size: var(--t-sm) !important;
+  color: var(--ink-soft);
+}
+
+.link {
   align-self: flex-start;
-  padding: 0;
+  padding: 4px 0;
   font-weight: 600;
   font-size: var(--t-sm);
   color: var(--ink-soft);
@@ -1692,6 +1658,182 @@ button.cap:active {
   font-weight: 600;
   color: var(--ink-soft);
   text-underline-offset: 3px;
+}
+
+/* -- questions about the learner's own cube, with pictures as answers ------------- */
+
+.ask {
+  gap: 10px;
+  background: #fffaeb;
+  border-radius: 0 0 21px 21px;
+}
+
+/* On a wide screen the notebook beside the cube says the goal. */
+.ask-goal {
+  display: none;
+}
+
+.ask-found {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-weight: 700;
+  color: #075c33;
+  background: #e2f6eb;
+  border: 2px solid var(--good);
+  border-radius: 12px;
+}
+
+.ask-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.ask-question {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.08rem, 1.9vw, 1.28rem);
+  line-height: 1.35;
+}
+
+.ask-question strong {
+  font-weight: inherit;
+  background: linear-gradient(transparent 62%, var(--gold) 62%);
+}
+
+.say {
+  flex: none;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.answers-1,
+.answers-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.answers-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  text-align: center;
+  line-height: 1.25;
+  color: var(--ink);
+  background: var(--card);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--ink);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.answer:hover {
+  background: var(--gold-pale);
+}
+
+.answer:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.still {
+  display: block;
+  width: 100%;
+  height: 112px;
+  object-fit: contain;
+  background: linear-gradient(160deg, #3f6bea, var(--blue));
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.answer-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  gap: 1px;
+  padding: 7px 8px 8px;
+}
+
+.answer-text b {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.answer-text small {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+/* With one or two pictures there is room for the words beside them. */
+.answers-1 .answer,
+.answer-goal {
+  flex-direction: row;
+  align-items: stretch;
+  text-align: left;
+}
+
+.answers-1 .still {
+  width: 46%;
+  height: 100px;
+}
+
+.answers-1 .still,
+.answer-goal .still {
+  flex: none;
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 0;
+}
+
+.answer-goal {
+  grid-column: 1 / -1;
+  align-items: center;
+  background: #e2f6eb;
+}
+
+.answers-1 .answer-goal {
+  grid-column: auto;
+}
+
+.answer-goal:hover {
+  background: #cdf0dc;
+}
+
+.answer-goal .still {
+  width: 84px;
+  height: 58px;
+}
+
+.answers-1 .answer-goal .still {
+  width: 46%;
+  height: 100px;
+}
+
+.answer-goal .answer-text {
+  padding-left: 14px;
+}
+
+.answer-goal > svg {
+  flex: none;
+  margin-right: 12px;
+  align-self: center;
+  padding: 3px;
+  width: 30px;
+  height: 30px;
+  color: #fff;
+  background: var(--good);
+  border-radius: 50%;
 }
 
 .hero-fix {
@@ -1735,7 +1877,8 @@ button.cap:active {
   }
 
   .fix .stage-board {
-    min-height: clamp(360px, 62vh, 600px);
+    min-height: clamp(240px, calc(100vh - 440px), 600px);
+    min-height: clamp(240px, calc(100svh - 440px), 600px);
   }
 }
 
@@ -1853,12 +1996,6 @@ button.cap:active {
 
   .deck-row > .alg {
     flex: 1 1 100%;
-  }
-
-  .cap {
-    min-width: 38px;
-    height: 40px;
-    font-size: 1.1rem;
   }
 
   .tool span:not(.swatch) {
@@ -2023,15 +2160,53 @@ button.cap:active {
   flex: 1;
 }
 
-.cap-big {
-  min-width: 78px;
-  height: 78px;
-  padding: 0 14px;
-  font-size: 2.3rem;
-  border-width: 3px;
-  border-radius: 18px;
-  box-shadow: 0 5px 0 var(--ink);
-  flex-shrink: 0;
+/* How far along the example is. */
+.copy-bar {
+  height: 8px;
+  margin: -2px 0 2px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.copy-bar span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  transition: width 0.3s;
+}
+
+/* The trick at hand, small, under the turn to make now. */
+.copy-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.copy-strip .cap {
+  --cap: 36px;
+}
+
+.copy-trick {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 8px 14px;
+}
+
+.copy-trick .cap {
+  --cap: 58px;
+}
+
+.copy-intro {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+
+.copy-card .link {
+  align-self: flex-start;
 }
 
 .copy-words {
@@ -2051,12 +2226,25 @@ button.cap:active {
 }
 
 .copy-example {
-  line-height: 1.9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 2px dashed var(--grid);
 }
 
-.copy-say {
-  flex-shrink: 0;
-  align-self: flex-start;
+.copy-row > div,
+.copy-row > strong {
+  flex: 1;
+  min-width: 0;
+}
+
+.copy-lost {
+  font-weight: 600;
+}
+
+.copy-row .copy-lost {
+  margin: 0;
 }
 
 .copy-question {
@@ -2078,14 +2266,30 @@ button.cap:active {
   min-width: 9.5em;
 }
 
-.copy-oops {
-  margin: 0;
-  padding: 9px 13px;
+/* "Yes" and "no" are the same size: both are fine answers. */
+.copy-actions-two .btn {
+  flex: 1 1 0;
+}
+
+.copy-help {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 13px;
   font-weight: 600;
-  color: #a3123a;
   background: #ffe4eb;
   border-radius: 12px;
-  line-height: 1.9;
+}
+
+.copy-help .btn {
+  margin-left: 4px;
+}
+
+.copy-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 18px;
 }
 
 .btn-pressed {
@@ -2111,34 +2315,12 @@ button.cap:active {
   animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
-/* Of a long example only the trick at hand shows, so the turning cube above never slides off
-   the screen. A "turn until" step already names its turn. */
-.copy .alg-group:not(.alg-group-now),
-.copy-until .alg {
-  display: none;
-}
-
 /* In the guide, copying is what an answer is for: its button comes right under the cube. */
 .fix .deck-copy {
   order: -1;
   padding: 0 0 12px;
   border-top: none;
   border-bottom: 2px dashed var(--grid);
-}
-
-/* After an example in "Fix my cube": the answers again, for the next piece. */
-.copy-looks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.copy-look {
-  gap: 10px;
-  padding: 8px 12px 8px 8px;
-  font-weight: 600;
-  font-size: var(--t-sm);
-  line-height: 1.25;
 }
 
 .own-cube {
@@ -2163,16 +2345,16 @@ button.cap:active {
   }
 }
 
-/* -- "level": a piece lines up with the center below it, or makes a step -------------- */
+/* -- "smooth": a piece lines up with the center below it, or makes a bump -------------- */
 
-.level {
+.smooth {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 22px;
   margin: 0;
 }
 
-.level-pair {
+.smooth-pair {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2182,28 +2364,28 @@ button.cap:active {
   border-radius: 14px;
 }
 
-.level-pair svg {
+.smooth-pair svg {
   width: 72px;
   height: auto;
 }
 
-.level-pair figcaption {
+.smooth-pair figcaption {
   display: flex;
   flex-direction: column;
   font-size: var(--t-sm);
   color: var(--ink-soft);
 }
 
-.level-pair b {
+.smooth-pair b {
   font-family: var(--font-display);
   font-size: 1rem;
 }
 
-.level-yes b {
+.smooth-yes b {
   color: var(--good);
 }
 
-.level-no b {
+.smooth-no b {
   color: #c0164a;
 }
 
@@ -2248,14 +2430,6 @@ button.cap:active {
     padding: 12px 14px;
   }
 
-  .copy .alg-label {
-    display: none;
-  }
-
-  .copy .alg-group-named .alg-caps {
-    padding-bottom: 4px;
-  }
-
   /* The last card holds the answers for the next piece: more words, so fewer frills. */
   .copy-next {
     padding-bottom: 10px;
@@ -2265,25 +2439,66 @@ button.cap:active {
     display: none;
   }
 
-  .copy-next .copy-actions .btn:not(.copy-main) {
-    flex: 0 1 auto;
-  }
-
   .copy-next .copy-done {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px 12px;
+    gap: 10px;
+    padding: 8px 10px;
   }
 
-  .copy-next .copy-done > div {
-    display: contents;
+  /* Four answers and the cube on one phone screen: two by two. */
+  .answers,
+  .answers-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  .copy-next .copy-done p {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    margin: 0;
+  .ask {
+    padding: 10px 12px 8px;
+  }
+
+  .ask-goal {
+    display: block;
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+
+  .still {
+    height: 78px;
+  }
+
+  .answer-text {
+    padding: 5px 6px 6px;
+  }
+
+  .answer-text b {
+    font-size: 0.95rem;
+  }
+
+  .answer-text small {
+    font-size: 0.75rem;
+  }
+
+  .answers-1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answers-1 .still,
+  .answers-1 .answer-goal .still {
+    width: 110px;
+    height: 78px;
+  }
+
+  .answer-goal .still {
+    width: 66px;
+    height: 46px;
+  }
+
+  .copy-trick {
+    gap: 6px 8px;
+  }
+
+  .copy-trick .cap {
+    --cap: 50px;
   }
 
   .copy-actions .btn {
@@ -2316,9 +2531,11 @@ button.cap:active {
   }
 
   .cap-big {
-    min-width: 66px;
-    height: 66px;
-    font-size: 2rem;
+    --cap: 76px;
+  }
+
+  .copy-strip .cap {
+    --cap: 32px;
   }
 }
 
@@ -2336,7 +2553,7 @@ button.cap:active {
 
 /* The smallest phones: the line above the move already says "move 2 of 4", so the strip goes. */
 @media (max-width: 380px) {
-  .copy .alg {
+  .copy-strip {
     display: none;
   }
 

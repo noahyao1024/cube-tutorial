@@ -1,10 +1,16 @@
 // "Fix my cube": a guide for solving a real mirror cube that is already mixed up.
 // The page cannot see the learner's cube, so at every step it asks what the cube
-// looks like and shows an example of that case, one move at a time.
+// looks like and shows an example of that case, one small thing at a time.
+//
+// Every example is copied onto a real cube, so it must work on any cube that looks like that,
+// not only on the example's own. tests/kid.test.ts follows them all to the letter on random cubes.
 
 import type { StageId } from '../../cube/solver';
 import type { Scene } from '../types';
-import { HOLD, MID_EDGES, RIGHTY, ROOF_CORNERS, ROOF_EDGES, ROOF_TRICK, SEND_LEFT, SEND_RIGHT, THIN_CORNERS, THIN_TILES, demo, standingCornerScene, story } from './scenes';
+import { ALL_SMOOTH, CORNER_FLAT, CORNER_IN, EDGE_IN, MID_EDGES, THIN_CORNERS, THIN_TILES, TOP_CORNERS, TOP_EDGES, demo, glowAt, lastPart, story, withCenter } from './scenes';
+
+/** In a list of answers: "the goal of this step is reached". */
+export const GOAL = 'goal';
 
 /** One thing the learner might see on their own cube. */
 export interface FixLook {
@@ -12,21 +18,14 @@ export interface FixLook {
   /** What they see, in a few words. */
   label: string;
   hint?: string;
-  /** What to do about it. **bold** and `R U R' U'` are understood. */
-  todo: string[];
-  /** Said when the example has been copied: what to look for on the real cube. Every example has one. */
-  check?: string;
-  /**
-   * The looks that can follow, for an example that does not reach the goal. The learner is offered only these,
-   * and just "go on" when there is one. An empty list: the goal is reached. Left out: any look, or the goal.
-   */
+  /** Said when the example has been copied. It ends in the question that the next answers answer. */
+  check: string;
+  /** The answers that can follow, GOAL among them. Left out: every answer of the step, and GOAL. Only one: just "go on". */
   then?: string[];
-  /** The step to go back to when the goal is not reached after all. */
-  redo?: number;
-  /** The example to copy. None when this look means the step is already done. */
-  scene?: Scene;
-  /** Picking this means the step is finished. */
-  done?: boolean;
+  /** The example to copy. */
+  scene: Scene;
+  /** Only offered after another answer, never as the first answer of a step. */
+  later?: boolean;
 }
 
 export interface FixStep {
@@ -35,27 +34,26 @@ export interface FixStep {
   /** What the step builds, in one line. */
   goal: string;
   goalScene: Scene;
+  /** Is the goal there? A yes-or-no question, for "Check my cube". */
+  test: string;
   /** The question that leads to the looks. */
   ask: string;
   looks: FixLook[];
-  /** Said under the looks, for steps that go piece by piece. */
-  repeat?: string;
+  /** The answer that means "goal reached". */
+  yes: string;
+  /** The goal cannot be the first answer: the step has a last thing to do. */
+  notYet?: boolean;
   /** The lesson that teaches this step in full. */
   lesson: string;
-  /** A picture under the question: what "level" looks like. */
-  figure?: 'level';
+  /** A picture for the notebook: what "smooth" looks like. */
+  figure?: 'smooth';
+  /** A sticky note for the notebook. */
+  tip?: string;
 }
 
-// Every example below is copied onto a real cube, so it must work on any cube that looks like that,
-// not only on the example's own. tests/kid.test.ts follows them all to the letter on random cubes.
-
-const TILE_UP = 'That tile is up, flat side on top! Find the next thin tile. Where is it?';
-// A wrong guess between left and right turns the edge around on its way out, so after that it always goes right.
-const EDGE_IN = 'Slide a finger across its walls. A bump? Tap C to take it out, then send it to the right. Smooth? It is home! Find the next edge.';
-const CROSS_YET = 'Is there a flat cross on the roof? Goal reached! If not, tap what you see.';
-const LEVEL_YET = 'Are all four roof edges level with their walls? Goal reached! If not, tap what you see.';
-const ALL_HOME = 'All four corners are home. Goal reached!';
-const TWIST_ON = 'Keep holding your cube the same way. What does the roof look like now?';
+const NEXT_TILE = 'That tile is up! Find the next one. Turn the whole cube until its flat face looks at you. Which picture looks like yours?';
+const NEXT_CORNER = 'That corner is home! Find the next thin corner. Where is it?';
+const NEXT_EDGE = 'That edge is home! Look at the top again. Is one of the edges not smooth with the tall center?';
 
 export const FIX_READY_SCENE: Scene = story(0, { glow: ['U'], dimRest: true, view: 'top' });
 export const FIX_SOLVED_SCENE: Scene = { spin: true, xray: false };
@@ -64,273 +62,214 @@ export const FIX_STEPS: FixStep[] = [
   {
     stage: 'tower',
     title: 'The tower',
-    goal: 'Four thin tiles around the thick center, flat side up.',
+    goal: 'Four thin tiles lie flat around the tall center.',
     goalScene: story(1, { glow: THIN_TILES, view: 'top' }),
-    ask: 'Find a **thin tile**: one of the flattest edge pieces. Where is it?',
+    test: 'Look at the top. Do four thin tiles lie flat around the tall center?',
+    ask: 'Find a **thin tile**, like the pink ones here. Turn the whole cube until its **flat face** looks at you. Which picture looks like yours?',
     looks: [
-      {
-        id: 'middle',
-        label: 'In the middle layer',
-        hint: 'Between the roof and the floor',
-        todo: [
-          'Its **flat side** shows on one wall. It touches a second wall too: that is the one to turn.',
-          'Is another tile sitting above that second wall? Turn the **top** first, to bring an empty spot.',
-          'Then turn the second wall. The tile swings up, flat side on top.',
-        ],
-        check: TILE_UP,
-        scene: demo('towerRoom', 0, 2),
-      },
-      {
-        id: 'floor',
-        label: 'On the floor',
-        hint: 'Lying flat on the bottom',
-        todo: ['Is another tile sitting above it? Turn the **top** first, to bring an empty spot.', 'Then turn its side **twice**. It flips up to the top.'],
-        check: TILE_UP,
-        scene: demo('towerFlipRoom', 0, 2, { view: 'front' }),
-      },
+      { id: 'right', label: 'The tile is on the right', check: NEXT_TILE, scene: demo('towerRight', 0, 2) },
+      { id: 'left', label: 'The tile is on the left', check: NEXT_TILE, scene: demo('towerLeft', 0, 2, { view: 'left' }) },
       {
         id: 'standing',
-        label: 'Standing up on its thin side',
-        hint: 'On the floor or on the roof, not lying flat',
-        todo: ['Is another tile sitting above it? Turn the **top** first, to bring an empty spot.', 'Turn its side **once**. It tips into the middle layer.'],
-        check: 'Now the tile is in the middle layer. Next, lift it to the top.',
-        then: ['middle'],
-        scene: demo('towerTipRoom', 0, 2, { hold: HOLD.standingTile }),
+        label: 'The tile stands in the middle',
+        hint: 'At the top or at the bottom',
+        check: 'Its flat face still looks at you. Where is the tile now?',
+        then: ['right', 'left'],
+        scene: (() => {
+          const scene = demo('towerStanding', 0, 2);
+          const [room, tip] = scene.alg as { moves: string }[];
+          return { ...scene, alg: [{ ...room, hint: 'Is there another tile above it? Turn the top until that spot is free.' }, tip] } as Scene;
+        })(),
       },
+      { id: 'under', label: 'Its flat face looks down', hint: 'The tile lies under the cube', check: NEXT_TILE, scene: demo('towerUnder', 0, 3, { view: 'below' }) },
     ],
-    repeat: 'One tile at a time, until all four are up around the thick center.',
+    yes: 'All four are up!',
     lesson: 'tower',
   },
   {
     stage: 'cross',
-    title: 'The thin cross',
-    goal: 'A flat plus sign on the floor, every arm level with its wall.',
+    title: 'The bottom cross',
+    goal: 'A flat cross on the bottom. Every arm is smooth with its side.',
     goalScene: story(2, { glow: THIN_TILES, view: 'below' }),
-    ask: 'Pick any tile of the tower.',
+    test: 'Look under your cube. Is there a flat cross, and is every arm smooth with its side?',
+    ask: 'Now each tile goes down to the bottom, under the side it fits. Is there a thin tile on top?',
     looks: [
       {
         id: 'tile',
-        label: 'A tile in the tower',
-        hint: 'Any of the four',
-        todo: ['Turn the top until the tile’s side wall is **level** with the center below it.', 'Then turn that side **twice**. The tile drops to the floor.'],
-        check: 'That tile is down, level with its wall! Pick the next tile of the tower.',
-        scene: demo('crossAll', 0, 2, { view: 'front', glow: ['DF', 'F'] }),
+        label: 'Yes, there is a tile',
+        check: 'That tile is down! Is there another tile on top?',
+        scene: withCenter(demo('crossAll', 2, 3, { view: 'front', glow: ['@UR'] })),
       },
     ],
-    repeat: 'Do the same for all four tiles. Then tip your cube and check the floor.',
+    yes: 'No, all four are down!',
     lesson: 'cross',
-    figure: 'level',
+    figure: 'smooth',
   },
   {
     stage: 'corners',
-    title: 'Floor corners',
-    goal: 'The whole floor is one flat slab. Slide a finger around its walls: no bumps.',
+    title: 'Bottom corners',
+    goal: 'The whole bottom is flat. Slide a finger around its sides: no bumps.',
     goalScene: story(3, { glow: THIN_CORNERS, view: 'below' }),
-    ask: 'Find a **thin corner**: a corner with one very thin side. Where is it?',
+    test: 'Is the whole bottom flat, and smooth all the way around?',
+    ask: 'Find a **thin corner** that is not home yet. It looks like a little book. Where is it?',
     looks: [
       {
         id: 'standing',
-        label: 'On the roof, standing up',
-        hint: 'Its thin side is on a wall',
-        todo: [
-          'Look at its **other** wall, the one that is not thin. Turn the top until that wall is **level** with the center of that side. Now the corner is right above its home.',
-          "Hold it at the **front-right**. Do the Righty Move `R U R' U'` until it drops in flat. It can take up to 5 goes.",
-        ],
-        check: 'Slide a finger along the two walls next to it. A bump? Tap C. Smooth? It is home! Find the next corner.',
-        scene: standingCornerScene(),
+        label: 'On top, standing up',
+        hint: 'Like a book on a shelf',
+        check: 'Your corner is right above its home. Where is it?',
+        then: ['right', 'left'],
+        scene: withCenter(demo('cornerRight', 0, 2)),
       },
       {
         id: 'flat',
-        label: 'On the roof, lying flat',
-        hint: 'Its thin side is on top',
-        todo: [
-          'Turn the top until it is above a floor spot that is **not done** yet. Hold that spot at the **front-right**.',
-          'Do the Righty Move **twice**. Now the corner is back on the roof, standing up.',
-        ],
-        check: 'Now the corner stands up on the roof. Next, put it in its home.',
+        label: 'On top, lying flat',
+        hint: 'Like a book on a table',
+        check: 'Now your corner stands up, like a book on a shelf.',
         then: ['standing'],
-        scene: demo('cornerThree', 0, 1, { alg: [RIGHTY, RIGHTY], hold: HOLD.openSpot }),
+        scene: demo('cornerFlat', 0, 3),
       },
       {
         id: 'stuck',
-        label: 'In the floor, but not right',
-        hint: 'It is twisted, or a wall next to it has a bump',
-        todo: ['Hold it at the **front-right** and do one Righty Move. It pops up to the roof.', 'Look at it again up there: is it standing up, or lying flat?'],
-        check: 'Now it is up on the roof. Is it standing up, or lying flat?',
+        label: 'In the bottom, but not right',
+        hint: 'It is twisted, or you feel a bump',
+        check: 'Now your corner is on top. How does it sit?',
         then: ['standing', 'flat'],
-        scene: demo('cornerWrong'),
+        scene: demo('cornerStuck', 0, 2),
       },
+      { id: 'right', label: 'On the right', later: true, check: NEXT_CORNER, scene: lastPart(demo('cornerRight', 2, 1), { until: CORNER_IN, no: 'stuck' }) },
+      { id: 'left', label: 'On the left', later: true, check: NEXT_CORNER, scene: lastPart(demo('cornerLeft', 2, 1, { view: 'left' }), { until: CORNER_IN, no: 'stuck' }) },
     ],
-    repeat: 'One corner at a time, until all four are in.',
+    yes: 'All four are in!',
     lesson: 'corners',
-    figure: 'level',
+    figure: 'smooth',
   },
   {
     stage: 'middle',
     title: 'Middle layer',
-    goal: 'Four edges fill the middle layer. Slide a finger around: two smooth layers!',
-    goalScene: story(4, { glow: MID_EDGES }),
-    ask: 'Find a roof edge with **no thick side**. Turn the top until its wall is level with the center below. Which wall is just as thick as its top side?',
+    goal: 'Four edges fill the middle. Slide a finger around: two smooth layers!',
+    goalScene: story(4, { glow: MID_EDGES, view: 'low' }),
+    test: 'Slide a finger around the middle layer. Is it smooth all the way around?',
+    ask: 'Look at the four edges on top. Is one of them **not** smooth with the tall center?',
     looks: [
       {
-        id: 'right',
-        label: 'The wall on the right',
-        todo: ['Hold that center facing you.', 'Push it away and up, then tuck it in.'],
-        check: EDGE_IN,
-        scene: demo('middleRight', 0, 1, { alg: SEND_RIGHT, hold: HOLD.levelEdge }),
-      },
-      {
-        id: 'left',
-        label: 'The wall on the left',
-        todo: ['Hold that center facing you.', 'The same idea, in a mirror.'],
-        check: EDGE_IN,
-        scene: demo('middleLeft', 0, 1, { alg: SEND_LEFT, hold: HOLD.levelEdge }),
+        id: 'found',
+        label: 'Yes, I found one',
+        hint: 'You feel a bump between them',
+        check: 'Which center sticks out as far as your edge is tall? Not sure? Just try one!',
+        then: ['right', 'left'],
+        scene: withCenter(lastPart(demo('edgeRight', 0, 2), { never: 'Never smooth? Then this edge belongs on top. Pick another one.' })),
       },
       {
         id: 'stuck',
-        label: 'One is stuck in the middle layer',
-        hint: 'A wall has a bump, or the roof has no edge like that',
-        todo: ['Hold the stuck edge at the **front-right** and do the “wall on the right” moves. It pops up to the roof.', 'Then look for it on the roof, and put it in properly.'],
-        check: 'Now the edge is up on the roof. Turn the top until its wall is level. Which wall is as thick as its top side?',
-        then: ['right', 'left'],
-        scene: demo('middlePop'),
+        label: 'No, but the middle has a bump',
+        hint: 'An edge is stuck there',
+        check: 'That edge is on top now. Next, it goes home.',
+        then: ['found'],
+        scene: demo('edgeStuck', 0, 2),
       },
+      { id: 'right', label: 'The center on the right', later: true, check: NEXT_EDGE, scene: withCenter(lastPart(demo('edgeRight', 2, 1), { until: EDGE_IN, no: 'wrongRight' }), 'R') },
+      { id: 'left', label: 'The center on the left', later: true, check: NEXT_EDGE, scene: withCenter(lastPart(demo('edgeLeft', 2, 1, { view: 'left' }), { until: EDGE_IN, no: 'wrongLeft' }), 'L') },
+      // Guessed wrong: the same moves the other way round, twice. Once takes it out, once more takes it home.
+      { id: 'wrongRight', label: 'It belongs on the left', later: true, check: NEXT_EDGE, scene: lastPart(demo('edgeSentRight', 0, 2, { view: 'left' }), { until: EDGE_IN }) },
+      { id: 'wrongLeft', label: 'It belongs on the right', later: true, check: NEXT_EDGE, scene: lastPart(demo('edgeSentLeft', 0, 2), { until: EDGE_IN }) },
     ],
-    repeat: 'One edge at a time, until all four are in. Not sure which wall? Try one, then feel for a bump.',
+    yes: 'The middle is smooth!',
     lesson: 'middle',
-    figure: 'level',
+    figure: 'smooth',
   },
   {
     stage: 'topcross',
-    title: 'Roof cross',
-    goal: 'A flat cross on the roof.',
-    goalScene: story(5, { glow: ROOF_EDGES, view: 'top' }),
-    ask: 'Look down on the roof. Which edges are **flat**, level with the thick center?',
+    title: 'The top cross',
+    goal: 'A flat cross on top.',
+    goalScene: story(5, { glow: TOP_EDGES, view: 'top' }),
+    test: 'Look at the top. Is there a flat cross?',
+    ask: 'Look down on the top. Which edges are **flat**, as high as the tall center?',
     looks: [
-      {
-        id: 'line',
-        label: 'Two make a line',
-        todo: ['Turn the top so the line goes **left to right**.', "Do `F`, then the Righty Move, then `F'`."],
-        check: CROSS_YET,
-        scene: demo('roofLine', 0, 1, { alg: ROOF_TRICK, view: 'top', glow: ['@UL', '@UR'] }),
-      },
-      {
-        id: 'bend',
-        label: 'Two make a corner shape',
-        todo: ['Turn the top so they are at the **back** and the **left**.', 'Do the same trick. Now you have a line.'],
-        check: 'Now the two flat edges make a line. Next, turn the line into a cross.',
-        then: ['line'],
-        scene: demo('roofBend', 0, 1, { alg: ROOF_TRICK, view: 'top', glow: ['@UB', '@UL'] }),
-      },
-      {
-        id: 'dot',
-        label: 'None of them',
-        hint: 'Just the center',
-        todo: ['Do the trick from any side. Then go on: corner shape, line, cross.'],
-        check: CROSS_YET,
-        scene: demo('roofDot', 0, 9, { view: 'top', glow: ['U'], hold: HOLD.anyWall }),
-      },
-      { id: 'done', label: 'All four: a cross!', todo: ['This step is done already.'], done: true },
+      { id: 'dot', label: 'None', check: 'Now two edges are flat, like an L.', then: ['bend'], scene: demo('topDot', 0, 1, { view: 'top', glow: ['U'], poster: { glow: [] } }) },
+      { id: 'bend', label: 'Two, like an L', check: 'Now two flat edges make a line.', then: ['line'], scene: glowAt(demo('topL', 0, 2, { view: 'top' }), 'UB', 'UL') },
+      { id: 'line', label: 'Two, in a line', check: 'Now you have a flat cross!', then: [GOAL], scene: glowAt(demo('topLine', 0, 2, { view: 'top' }), 'UL', 'UR') },
     ],
+    yes: 'All four: a cross!',
     lesson: 'topcross',
   },
   {
     stage: 'topedges',
-    title: 'Roof edges',
-    goal: 'Every arm of the roof cross is level with its wall.',
-    goalScene: story(6, { glow: ROOF_EDGES }),
-    ask: 'Turn the top slowly until **two** roof edges are level with their walls. Where are those two?',
+    title: 'Match the cross',
+    goal: 'Every arm of the cross is smooth with its side.',
+    goalScene: story(6, { glow: TOP_EDGES, view: 'top' }),
+    test: 'Turn the top. Can all four arms of the cross be smooth with their sides?',
+    ask: 'Turn the top slowly. Stop when **two** arms of the cross are smooth with their sides, or all four. What do you see?',
     looks: [
-      {
-        id: 'next',
-        label: 'Next to each other',
-        todo: ['Hold the cube so they are at the **back** and the **right**.', "Do `R U R' U R U2 R'`. Then turn the top until all four match."],
-        check: LEVEL_YET,
-        scene: demo('edgesSwap', 0, 2, { glow: ['@UB', '@UR'], hold: HOLD.twoLevelEdges }),
-      },
+      { id: 'next', label: 'Two, next to each other', check: 'All four arms are smooth with their sides!', then: [GOAL], scene: { ...glowAt(demo('armsNext', 1, 3), 'UB', 'UR'), poster: { view: 'top', start: true } } },
       {
         id: 'across',
-        label: 'Across from each other',
-        todo: ['Do the same moves once from any side.', 'Count again. Now the matching two are next to each other.'],
-        check: LEVEL_YET,
-        scene: demo('edgesAcross', 0, 9, { glow: ROOF_EDGES, hold: HOLD.anyWall }),
+        label: 'Two, across from each other',
+        check: 'Now turn the top slowly again, until two arms next to each other are smooth.',
+        then: ['next'],
+        scene: demo('armsAcross', 1, 1, { glow: ['@UR', '@UL'], poster: { view: 'top' } }),
       },
-      { id: 'done', label: 'All four match!', todo: ['This step is done already.'], done: true },
     ],
+    yes: 'All four are smooth!',
     lesson: 'topedges',
-    figure: 'level',
-  },
-  {
-    stage: 'topcorners',
-    title: 'Roof corners',
-    goal: 'Every roof corner in its own spot. Twisted is fine.',
-    goalScene: story(7, { glow: ROOF_CORNERS }),
-    ask: 'Every roof corner has one thick side. When its **other two** sides are as thick as the two centers next to it, it is **home**, even if it is twisted. How many are home?',
-    looks: [
-      {
-        id: 'one',
-        label: 'Just one',
-        todo: ['Hold the home corner at the **front-right**.', "Do `U R U' L' U R' U' L`. Not done? Do it once more."],
-        check: ALL_HOME,
-        then: [],
-        scene: demo('cornersOnce', 0, 1, { hold: HOLD.homeCorner }),
-      },
-      {
-        id: 'none',
-        label: 'None',
-        todo: ['Do the moves once from any side. Then look again: one corner will be home.'],
-        check: ALL_HOME,
-        then: [],
-        scene: demo('cornersNone', 0, 9, { hold: HOLD.anyWall }),
-      },
-      { id: 'done', label: 'All four', todo: ['This step is done already.'], done: true },
-    ],
-    lesson: 'topcorners',
+    figure: 'smooth',
   },
   {
     stage: 'twist',
-    title: 'Final twists',
-    goal: 'Smooth on all six sides. Solved!',
-    goalScene: { xray: false },
-    ask: 'Some roof corners are **twisted**: they stick up instead of lying flat. Where are you?',
+    title: 'Flat corners',
+    goal: 'The whole top is flat, corners too.',
+    goalScene: story(7, { glow: TOP_CORNERS }),
+    test: 'Is the whole top flat, corners too?',
+    ask: 'Look at the four corners on top. Is one of them **too low**?',
     looks: [
       {
-        id: 'first',
-        label: 'Starting: the floor is still flat',
-        hint: 'No corner untwisted yet',
-        todo: [
-          'Turn the whole cube so a twisted corner is at the **front-right** of the roof.',
-          "Do the Down Move `R' D' R D` until that corner lies flat. It takes 2 or 4 goes.",
-          'The floor looks broken now. That is normal!',
-        ],
-        check: TWIST_ON,
-        then: ['next', 'last'],
-        scene: demo('twistTwo', 0, 1, { glow: ['@UFR'], hold: HOLD.twistedCorner }),
+        id: 'corner',
+        label: 'Yes, one is too low',
+        hint: 'Or more than one',
+        check: 'That corner is flat! The bottom looks broken now. That is normal. Is another corner too low?',
+        then: ['corner', 'flat'],
+        scene: glowAt(lastPart(demo('twistTwo', 0, 2), { until: CORNER_FLAT, most: 2 }), 'UFR'),
       },
-      {
-        id: 'next',
-        label: 'Another roof corner is still twisted',
-        hint: 'The floor looks broken, and that is normal',
-        todo: [
-          'Do **not** turn the whole cube.',
-          'Turn **only the top** until the next twisted corner is at the front-right.',
-          'Then the Down Move again, until it lies flat too.',
-        ],
-        check: TWIST_ON,
-        then: ['next', 'last'],
-        scene: demo('twistTwo', 1, 2, { hold: HOLD.keep }),
-      },
-      {
-        id: 'last',
-        label: 'Every roof corner lies flat',
-        hint: 'The top may not line up yet',
-        todo: ['Turn the top until everything lines up. Solved!', 'Still a bump on a wall? Then a corner is not home yet: go back to step 7.'],
-        check: 'Smooth on all six sides? You did it! Still a bump on a wall? Then a corner is not home yet: go back to step 7.',
-        then: [],
-        redo: 7,
-        scene: demo('twistTwo', 3, 1, { glow: [], hold: HOLD.keep }),
-      },
+      { id: 'flat', label: 'No, the whole top is flat', check: 'All flat on top, and the bottom is whole again!', then: [GOAL], scene: demo('twistTwo', 4, 1, { glow: TOP_EDGES, poster: { glow: TOP_CORNERS } }) },
     ],
+    yes: 'All flat!',
+    notYet: true,
     lesson: 'twist',
+    tip: 'Put a small sticker on the side that faces you. Then you always know where the front is, also after a break.',
+  },
+  {
+    stage: 'topcorners',
+    title: 'Last corners',
+    goal: 'Smooth on all six sides. Solved!',
+    goalScene: { xray: false },
+    test: 'Is the whole cube smooth?',
+    ask: 'Slide a finger over each corner on top, on both sides. A corner with **no bump** is home. How many are home?',
+    looks: [
+      { id: 'one', label: 'Just one', check: 'Smooth on all six sides. You did it!', then: [GOAL], scene: glowAt(lastPart(demo('lastOnce', 0, 2), { until: ALL_SMOOTH, most: 2 }), 'UFR') },
+      { id: 'none', label: 'None', check: 'Now feel all four corners again. One of them is home.', then: ['one'], scene: demo('lastNone', 0, 1, { glow: TOP_CORNERS, poster: { glow: [] } }) },
+    ],
+    yes: 'All four. It is solved!',
+    lesson: 'topcorners',
+    figure: 'smooth',
   },
 ];
+
+/** The answers a step starts with: ids of looks, and GOAL. */
+export const firstAnswers = (step: FixStep): string[] => [...step.looks.filter((l) => !l.later).map((l) => l.id), ...(step.notYet ? [] : [GOAL])];
+
+/** The answers after an example. */
+export const nextAnswers = (step: FixStep, look: FixLook): string[] => look.then ?? firstAnswers(step);
+
+/**
+ * "Check my cube" asks about the goals from the bottom up. The first one that is not there is the step to do.
+ * It starts with the second: building the cross takes the tower apart, so the tower only counts when there is no cross.
+ */
+export const CHECK_FIRST = 2;
+
+/** After an answer: the step whose goal to ask about next, or the step to go to (one past the last: solved). */
+export function checkAfter(step: number, yes: boolean): { ask: number } | { go: number } {
+  if (step === 1) return { go: yes ? 2 : 1 };
+  if (step === 2 && !yes) return { ask: 1 };
+  if (!yes) return { go: step };
+  return step === FIX_STEPS.length ? { go: step + 1 } : { ask: step + 1 };
+}

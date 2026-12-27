@@ -2,7 +2,13 @@
 // teach. It never "sees" a shortcut a child would not see: it looks at the
 // cube, names what it found, and plays the one trick for that case.
 //
-// The mirror cube is held with the thick center (home U) on top and the thin
+// The method is picked for small hands and for fingers rather than eyes:
+//  - three short tricks (Righty, Lefty, Down Move) do steps 3, 4, 5 and 7;
+//  - corners and edges go in with one trick, never "again until it fits";
+//  - the last corners are made flat first and sent home after that, because on
+//    a flat corner a finger can feel whether it is home: smooth, or a bump.
+//
+// The mirror cube is held with the tall center (home U) on top and the thin
 // center (home D) on the bottom. "Color" below means "which side a surface
 // belongs to", which on a mirror cube is its thickness.
 
@@ -11,20 +17,20 @@ import { parseAlg, repeatAlg } from './notation';
 import { cellFromName, pieceIndex, pieceName } from './pieces';
 import { CubeState, FACE_VEC, type Face, vecToFace } from './state';
 
-export type StageId = 'tower' | 'cross' | 'corners' | 'middle' | 'topcross' | 'topedges' | 'topcorners' | 'twist';
+export type StageId = 'tower' | 'cross' | 'corners' | 'middle' | 'topcross' | 'topedges' | 'twist' | 'topcorners';
 
 /** The eight steps, in solving order. */
-export const STAGES: readonly StageId[] = ['tower', 'cross', 'corners', 'middle', 'topcross', 'topedges', 'topcorners', 'twist'];
+export const STAGES: readonly StageId[] = ['tower', 'cross', 'corners', 'middle', 'topcross', 'topedges', 'twist', 'topcorners'];
 
 export const STAGE_NAMES: Record<StageId, string> = {
   tower: 'The tower',
-  cross: 'The thin cross',
-  corners: 'Floor corners',
+  cross: 'The bottom cross',
+  corners: 'Bottom corners',
   middle: 'Middle layer',
-  topcross: 'Roof cross',
-  topedges: 'Roof edges',
-  topcorners: 'Roof corners',
-  twist: 'Final twists',
+  topcross: 'The top cross',
+  topedges: 'Match the cross',
+  twist: 'Flat corners',
+  topcorners: 'Last corners',
 };
 
 /** One small thing to do: a reason and the moves for it. */
@@ -45,12 +51,14 @@ export interface Chunk {
 export const ALG = {
   righty: "R U R' U'",
   lefty: "L' U' L U",
-  goRight: "U R U' R' U' F' U F",
-  goLeft: "U' L' U L U F U' F'",
-  roofCross: "F R U R' U' F'",
+  /** The edge steps aside, Righty, the cube turns, Lefty. */
+  goRight: "U R U R' U' y L' U' L U",
+  goLeft: "U' L' U' L U y' R U R' U'",
+  topCross: "F R U R' U' F'",
   swapEdges: "R U R' U R U2 R'",
-  cycleCorners: "U R U' L' U R' U' L",
   twist: "R' D' R D",
+  /** Three flat top corners trade places and stay flat. The front-right one stays. */
+  swapCorners: "L F' L B2 L' F L B2 L2",
 } as const;
 
 const UP = FACE_VEC.U;
@@ -67,14 +75,15 @@ const CELL = {
   DFR: cellFromName('DFR'),
   FR: cellFromName('FR'),
   UF: cellFromName('UF'),
+  DF: cellFromName('DF'),
 };
 
 const THIN_EDGES = ['DF', 'DR', 'DB', 'DL'].map(pieceIndex);
 const THIN_CORNERS = ['DFR', 'DFL', 'DBR', 'DBL'].map(pieceIndex);
 const MID_EDGES = ['FR', 'FL', 'BR', 'BL'].map(pieceIndex);
-const ROOF_EDGES = ['UF', 'UR', 'UB', 'UL'].map(pieceIndex);
-const ROOF_CORNERS = ['UFR', 'UFL', 'UBR', 'UBL'].map(pieceIndex);
-const ROOF_CORNER_CELLS = ['UFR', 'UFL', 'UBR', 'UBL'].map(cellFromName);
+const TOP_EDGES = ['UF', 'UR', 'UB', 'UL'].map(pieceIndex);
+const TOP_CORNERS = ['UFR', 'UFL', 'UBR', 'UBL'].map(pieceIndex);
+const TOP_CORNER_CELLS = ['UFR', 'UFL', 'UBR', 'UBL'].map(cellFromName);
 
 const TURN_OPTIONS = (letter: string): string[][] => [[], [letter], [`${letter}'`], [`${letter}2`]];
 
@@ -82,13 +91,14 @@ const TURN_OPTIONS = (letter: string): string[][] => [[], [letter], [`${letter}'
 // How far along is a cube? (Works however the cube is held.)
 
 /**
- * 0 nothing yet · 1 tower · 2 thin cross · 3 floor done · 4 middle done ·
- * 5 roof cross · 6 roof edges · 7 roof corners placed · 8 solved.
+ * 0 nothing yet · 1 tower · 2 bottom cross · 3 bottom done · 4 middle done ·
+ * 5 top cross · 6 cross matches its sides · 7 top corners flat · 8 solved.
  */
 export function levelOf(s: CubeState): number {
   const home = (c: number) => s.isHome(c);
   const relPos = (c: number) => rotate(s.relRot(c), VECS[c]);
   const relDir = (c: number, face: Face) => rotate(s.relRot(c), FACE_VEC[face]);
+  const flat = (c: number) => sameVec(relDir(c, 'U'), UP);
 
   if (!THIN_EDGES.every(home)) {
     const petal = (c: number) => relPos(c)[1] === 1 && sameVec(relDir(c, 'D'), UP);
@@ -96,10 +106,10 @@ export function levelOf(s: CubeState): number {
   }
   if (!THIN_CORNERS.every(home)) return 2;
   if (!MID_EDGES.every(home)) return 3;
-  if (!ROOF_EDGES.every((c) => sameVec(relDir(c, 'U'), UP))) return 4;
-  if (!ROOF_EDGES.every(home)) return 5;
-  if (!ROOF_CORNERS.every((c) => sameVec(relPos(c), VECS[c]))) return 6;
-  if (!ROOF_CORNERS.every(home)) return 7;
+  if (!TOP_EDGES.every(flat)) return 4;
+  if (!TOP_EDGES.every(home)) return 5;
+  if (!TOP_CORNERS.every(flat)) return 6;
+  if (!TOP_CORNERS.every(home)) return 7;
   return 8;
 }
 
@@ -128,6 +138,20 @@ class Work {
     for (const option of TURN_OPTIONS(letter)) if (test(this.s.clone().apply(option))) return option;
     return null;
   }
+
+  /** Turn the whole cube until something is true. */
+  face(stage: Chunk['stage'], kind: string, title: string, text: string, test: (s: CubeState) => boolean, pieces?: string[]): void {
+    this.emit(stage, kind, title, text, this.turnsUntil('y', test) ?? [], { pieces });
+  }
+
+  /**
+   * The same step in three stages: the piece stays in front of the learner, on top, and everything under it
+   * turns until the center in front is as thick as the piece's front. Then the piece is above its own side.
+   */
+  lineUp(stage: Chunk['stage'], c: number, text: string): void {
+    const level = (t: CubeState) => t.colorAt(t.pos(c), FRONT) === t.centerColor(FRONT);
+    this.emit(stage, 'match', 'Line it up', text, this.turnsUntil('d', level) ?? [], { pieces: [pieceName(c)] });
+  }
 }
 
 const isPetal = (s: CubeState, c: number): boolean => s.pos(c)[1] === 1 && sameVec(s.stickerDir(c, 'D'), UP);
@@ -137,166 +161,141 @@ const opposite = (a: Vec, b: Vec): boolean => sameVec(a, negVec(b));
 function hold(w: Work): void {
   const dir = vecToFace(w.s.pos(pieceIndex('U')));
   const moves: Record<Face, string> = { U: '', D: 'x2', F: 'x', B: "x'", R: "z'", L: 'z' };
-  w.emit('hold', 'hold', 'Roof on top', 'Hold the cube with the thick center on top.', moves[dir], { pieces: ['U'] });
+  w.emit('hold', 'hold', 'Tall center on top', 'Hold the cube with the tall center on top.', moves[dir], { pieces: ['U'] });
 }
 
-// Step 1: four thin tiles around the thick center, flat side up.
+// Step 1: four thin tiles around the tall center, flat side up.
+// One rule for every tile: its flat face looks at you. Then it is on the right, on the left, or standing in between.
 function tower(w: Work): void {
+  const room = (side: Vec, text: string, pieces: string[]) => w.emit('tower', 'room', 'Make room', text, w.turnsUntil('U', (t) => !petalAt(t, side)) ?? [], { pieces });
   for (let guard = 0; guard < 20; guard++) {
     const s = w.s;
     const pending = THIN_EDGES.filter((c) => !isPetal(s, c) && !s.isHome(c)).map((c) => {
       const p = s.pos(c);
-      const thin = s.stickerDir(c, 'D');
-      const kind = p[1] === 0 ? 1 : p[1] === -1 && thin[1] === -1 ? 2 : p[1] === 1 ? 3 : 4;
-      return { c, p, thin, kind };
+      return { c, kind: p[1] === 0 ? 1 : s.stickerDir(c, 'D')[1] === -1 ? 2 : p[1] === 1 ? 3 : 4 };
     });
     if (!pending.length) return;
-    const { c, p, thin, kind } = pending.sort((a, b) => a.kind - b.kind)[0];
+    const { c, kind } = pending.sort((a, b) => a.kind - b.kind)[0];
     const pieces = [pieceName(c)];
 
-    if (kind === 1) {
-      // In the middle layer. Turning the side its other surface is on lifts it.
-      const side: Vec = [p[0] - thin[0], 0, p[2] - thin[2]];
-      const room = w.turnsUntil('U', (t) => !petalAt(t, side)) ?? [];
-      w.emit('tower', 'room', 'Make room', 'Its flat side shows on one wall. Turn the top until no tile sits above the other wall it touches.', room, { pieces });
-      const face = vecToFace(side);
-      const lift = [face, `${face}'`].find((m) => isPetal(w.s.clone().apply(m), c))!;
-      w.emit('tower', 'lift', 'Lift the tile', 'Its flat side shows on one wall. Turn the other wall it touches, and the tile swings up flat.', lift, { pieces });
-    } else if (kind === 2) {
-      // Flat on the floor but under the wrong wall: bring it up.
-      const side: Vec = [p[0], 0, p[2]];
-      const room = w.turnsUntil('U', (t) => !petalAt(t, side)) ?? [];
-      w.emit('tower', 'room', 'Make room', 'Turn the top to bring an empty spot above this tile.', room, { pieces });
-      w.emit('tower', 'flip', 'Flip it up', 'This thin tile is on the floor. Turn its side twice to bring it to the top.', `${vecToFace(side)}2`, { pieces });
-    } else {
-      // Standing up, on the roof or on the floor: tip it into the middle layer.
-      const side: Vec = [p[0], 0, p[2]];
-      if (kind === 4) {
-        const room = w.turnsUntil('U', (t) => !petalAt(t, side)) ?? [];
-        w.emit('tower', 'room', 'Make room', 'Turn the top so no other tile sits above this one.', room, { pieces });
-      }
-      const face = vecToFace(side);
-      const options = [face, `${face}'`];
-      // Prefer the direction that leaves an empty spot waiting for it.
-      const tip =
-        options.find((m) => {
-          const t = w.s.clone().apply(m);
-          const q = t.pos(c);
-          const d = t.stickerDir(c, 'D');
-          return !petalAt(t, [q[0] - d[0], 0, q[2] - d[2]]);
-        }) ?? options[0];
-      w.emit('tower', 'tip', 'Tip it over', 'This tile is standing up. Turn its side once to tip it into the middle layer.', tip, { pieces });
-    }
-  }
-}
-
-// Step 2: send each tile down to the floor, under the wall it matches.
-function cross(w: Work): void {
-  const match = (t: CubeState) => SIDES.find((a) => petalAt(t, a) && t.colorAt(top(a), a) === t.centerColor(a));
-  for (let guard = 0; guard < 6; guard++) {
-    if (THIN_EDGES.every((c) => w.s.isHome(c))) return;
-    const turn = w.turnsUntil('U', (t) => !!match(t));
-    if (!turn) return;
-    const after = w.s.clone().apply(turn);
-    const side = match(after)!;
-    const pieces = [pieceName(after.cubieAt(top(side)))];
-    w.emit('cross', 'match', 'Match the side', "Turn the top until this tile's side wall is level with the center below it.", turn, { pieces });
-    w.emit('cross', 'drop', 'Send it down', 'Turn that side twice. The tile drops to the floor.', `${vecToFace(side)}2`, { pieces });
-  }
-}
-
-// Step 3: the four thin corners.
-function corners(w: Work): void {
-  for (let guard = 0; guard < 12; guard++) {
-    const s = w.s;
-    const pending = THIN_CORNERS.filter((c) => !s.isHome(c));
-    if (!pending.length) return;
-    const c = pending.find((k) => s.pos(k)[1] === 1) ?? pending[0];
-    const pieces = [pieceName(c)];
-
-    if (s.pos(c)[1] === -1) {
-      const face = w.turnsUntil('y', (t) => sameVec(t.pos(c), CELL.DFR)) ?? [];
-      w.emit('corners', 'face-stuck', 'Face the stuck corner', 'This thin corner is in the floor, but twisted or in the wrong spot. Turn the whole cube so it is at the front-right.', face, { pieces });
-      w.emit('corners', 'pop', 'Pop it out', 'One Righty Move lifts it up to the roof.', ALG.righty, { pieces, reps: 1 });
+    if (kind === 2) {
+      // Lying flat on the bottom, but under the wrong side: bring it up.
+      w.face('tower', 'face-flat', 'Tile to the front', 'Turn the whole cube until the tile is at the front.', (t) => sameVec(t.pos(c), CELL.DF), pieces);
+      room(FRONT, 'Is there a tile on top, at the front? Turn the top until that spot is free.', pieces);
+      w.emit('tower', 'flip', 'Flip it up', 'Turn the front twice. The tile lands flat on top.', 'F2', { pieces });
       continue;
     }
 
-    const face = w.turnsUntil('y', (t) => sameVec(rotate(t.frame(), VECS[c]), CELL.DFR)) ?? [];
-    w.emit('corners', 'face', "Face the corner's home", "Turn the whole cube so this corner's home is at the front-right.", face, { pieces });
-    const park = w.turnsUntil('U', (t) => sameVec(t.pos(c), CELL.UFR)) ?? [];
-    // With its thin side on a wall, the corner's other wall is level with that side's center only above its own home.
-    const standing = s.stickerDir(c, 'D')[1] === 0;
-    const where = standing ? 'Turn the top until the wall that is not thin is level with the center of that side. Now the corner is right above its home.' : 'Turn the top until the thin corner sits right above its home.';
-    w.emit('corners', 'park', 'Park it above', where, park, { pieces });
-    const t = w.s.clone();
-    let reps = 0;
-    while (!t.isHome(c) && reps < 6) {
-      t.apply(ALG.righty);
-      reps++;
+    w.face('tower', 'face', 'Flat face to you', "Turn the whole cube until the tile's flat face looks at you.", (t) => sameVec(t.stickerDir(c, 'D'), FRONT), pieces);
+    if (kind !== 1) {
+      // Standing up, on the top or on the bottom: tip it over to the right.
+      if (kind === 4) room(FRONT, 'Is there a tile on top, at the front? Turn the top until that spot is free.', pieces);
+      w.emit('tower', 'tip', 'Tip it over', 'The tile is standing up. Turn the front once, and it moves to the side.', kind === 3 ? 'F' : "F'", { pieces });
+    } else if (w.s.pos(c)[0] === 1) {
+      room(RIGHT, 'Is there a tile on top, on the right? Turn the top until that spot is free.', pieces);
+      w.emit('tower', 'lift-right', 'Lift the tile', 'The tile is on the right. Turn the right side up, and it lands flat on top.', 'R', { pieces });
+    } else {
+      room(LEFT, 'Is there a tile on top, on the left? Turn the top until that spot is free.', pieces);
+      w.emit('tower', 'lift-left', 'Lift the tile', 'The tile is on the left. Turn the left side up, and it lands flat on top.', "L'", { pieces });
     }
-    w.emit('corners', 'insert', reps > 1 ? `Righty Move ×${reps}` : 'Righty Move', 'Do the Righty Move until the corner drops in flat.', repeatAlg(ALG.righty, reps), { pieces, reps });
   }
 }
 
-const HOME_FACES = (c: number): Face[] => [...pieceName(c)] as Face[];
+// Step 2: send each tile down to the bottom, under the side it matches.
+function cross(w: Work): void {
+  for (let guard = 0; guard < 6; guard++) {
+    if (THIN_EDGES.every((c) => w.s.isHome(c))) return;
+    const next = w.turnsUntil('y', (t) => petalAt(t, FRONT));
+    if (!next) return;
+    const c = w.s.clone().apply(next).cubieAt(CELL.UF);
+    const pieces = [pieceName(c)];
+    w.emit('cross', 'next', 'Next tile', 'Turn the whole cube until a tile is on top, in front of you.', next, { pieces });
+    w.lineUp('cross', c, 'Hold the top still. Turn everything under it until the center in front is smooth with your tile. No bump!');
+    w.emit('cross', 'drop', 'Send it down', 'Turn the front twice. The tile goes down to the bottom.', 'F2', { pieces });
+  }
+}
+
+// Step 3: the four thin corners. Lined up, a corner goes in with one Righty Move or one Lefty Move.
+function corners(w: Work): void {
+  let c = -1;
+  for (let guard = 0; guard < 20; guard++) {
+    const s = w.s;
+    const pending = THIN_CORNERS.filter((k) => !s.isHome(k));
+    if (!pending.length) return;
+    const onTop = (k: number) => s.pos(k)[1] === 1;
+    const standing = (k: number) => onTop(k) && s.stickerDir(k, 'D')[1] === 0;
+    // Stay with the same corner until it is home. Then the easiest one next.
+    if (!pending.includes(c)) c = pending.find(standing) ?? pending.find(onTop) ?? pending[0];
+    const pieces = [pieceName(c)];
+
+    if (!onTop(c)) {
+      w.face('corners', 'face-stuck', 'Stuck corner to the front right', 'Turn the whole cube until the stuck corner is at the front right.', (t) => sameVec(t.pos(c), CELL.DFR), pieces);
+      w.emit('corners', 'pop', 'Pop it out', 'One Righty Move, and the corner pops up to the top.', ALG.righty, { pieces, reps: 1 });
+    } else if (!standing(c)) {
+      w.face('corners', 'face-flat', 'Corner to the front right', 'Turn the whole cube until the corner is at the front right.', (t) => sameVec(t.pos(c), CELL.UFR), pieces);
+      const free = (t: CubeState) => !t.isHome(t.cubieAt(CELL.DFR));
+      w.emit('corners', 'spot', 'Find a free spot', 'Hold the top still. Turn everything under it until the corner spot below yours is not done yet.', w.turnsUntil('d', free) ?? [], { pieces });
+      w.emit('corners', 'stand', 'Righty Move ×2', 'Two Righty Moves, and the corner stands up.', repeatAlg(ALG.righty, 2), { pieces, reps: 2 });
+    } else {
+      w.face('corners', 'face', 'Corner to you', 'Turn the whole cube until the corner is in front of you and its flat face points to the side.', (t) => t.pos(c)[2] === 1 && t.stickerDir(c, 'D')[0] !== 0, pieces);
+      w.lineUp('corners', c, 'Hold the top still. Turn everything under it until the center in front sticks out just as far as your corner.');
+      if (w.s.pos(c)[0] === 1) w.emit('corners', 'right', 'Righty Move', 'The corner is on the right. One Righty Move, and it drops in.', ALG.righty, { pieces, reps: 1 });
+      else w.emit('corners', 'left', 'Lefty Move', 'The corner is on the left. One Lefty Move, and it drops in.', ALG.lefty, { pieces, reps: 1 });
+    }
+  }
+}
 
 // Step 4: the four middle-layer edges.
 function middle(w: Work): void {
+  let c = -1;
   for (let guard = 0; guard < 12; guard++) {
     const s = w.s;
-    const pending = MID_EDGES.filter((c) => !s.isHome(c));
+    const pending = MID_EDGES.filter((k) => !s.isHome(k));
     if (!pending.length) return;
-    const c = pending.find((k) => s.pos(k)[1] === 1) ?? pending[0];
+    if (!pending.includes(c)) c = pending.find((k) => s.pos(k)[1] === 1) ?? pending[0];
     const pieces = [pieceName(c)];
 
     if (s.pos(c)[1] !== 1) {
-      const face = w.turnsUntil('y', (t) => sameVec(t.pos(c), CELL.FR)) ?? [];
-      w.emit('middle', 'face-stuck', 'Face the stuck edge', 'This edge is in the middle layer, but flipped or in the wrong spot. Turn the whole cube so it is at the front-right.', face, { pieces });
-      w.emit('middle', 'pop', 'Pop it out', 'Use the "send it right" moves. They push the stuck edge up to the roof.', ALG.goRight, { pieces });
+      w.face('middle', 'face-stuck', 'Stuck edge to the front right', 'Turn the whole cube until the stuck edge is in front of you, on the right.', (t) => sameVec(t.pos(c), CELL.FR), pieces);
+      w.emit('middle', 'pop', 'Pop it out', 'The same moves as “Send it right”. The stuck edge comes out on top.', ALG.goRight, { pieces });
       continue;
     }
 
-    const faces = HOME_FACES(c);
-    const sideFace = faces.find((f) => s.stickerDir(c, f)[1] === 0)!;
-    const topFace = faces.find((f) => f !== sideFace)!;
-    const face = w.turnsUntil('y', (t) => t.centerColor(FRONT) === sideFace) ?? [];
-    w.emit('middle', 'face', 'Face its center', 'Turn the whole cube so the center that matches this edge is in front.', face, { pieces });
-    const align = w.turnsUntil('U', (t) => sameVec(t.pos(c), CELL.UF)) ?? [];
-    w.emit('middle', 'align', 'Line it up', "Turn the top until the edge's wall is level with the center below it.", align, { pieces });
-    if (w.s.centerColor(RIGHT) === topFace) {
-      w.emit('middle', 'right', 'Send it right', 'This edge belongs on the right. Push it away, then bring it down.', ALG.goRight, { pieces });
+    w.face('middle', 'face', 'Edge to you', 'Turn the whole cube until your edge is on top, in front of you.', (t) => sameVec(t.pos(c), CELL.UF), pieces);
+    w.lineUp('middle', c, 'Hold the top still. Turn everything under it until the center in front is smooth with your edge. No bump!');
+    if (w.s.colorAt(CELL.UF, UP) === w.s.centerColor(RIGHT)) {
+      w.emit('middle', 'right', 'Send it right', 'The center on the right sticks out as far as your edge is tall. So it goes to the right.', ALG.goRight, { pieces });
     } else {
-      w.emit('middle', 'left', 'Send it left', 'This edge belongs on the left. Push it away, then bring it down.', ALG.goLeft, { pieces });
+      w.emit('middle', 'left', 'Send it left', 'The center on the left sticks out as far as your edge is tall. So it goes to the left.', ALG.goLeft, { pieces });
     }
   }
 }
 
-const flatOnRoof = (s: CubeState, side: Vec): boolean => s.colorAt(top(side), UP) === 'U';
+const flatOnTop = (s: CubeState, side: Vec): boolean => s.colorAt(top(side), UP) === 'U';
 
-// Step 5: a flat cross on the roof.
-function roofCross(w: Work): void {
+// Step 5: a flat cross on top.
+function topCross(w: Work): void {
   for (let guard = 0; guard < 5; guard++) {
-    const flat = SIDES.filter((a) => flatOnRoof(w.s, a));
+    const flat = SIDES.filter((a) => flatOnTop(w.s, a));
     if (flat.length === 4) return;
-    const say = 'F, then the Righty Move, then F\'.';
     if (flat.length === 2 && opposite(flat[0], flat[1])) {
-      const turn = w.turnsUntil('U', (t) => flatOnRoof(t, LEFT) && flatOnRoof(t, RIGHT)) ?? [];
-      w.emit('topcross', 'turn', 'Turn the roof', 'Two flat edges make a line. Turn the top until the line goes from left to right.', turn);
-      w.emit('topcross', 'line', 'Line to cross', say, ALG.roofCross);
+      const turn = w.turnsUntil('U', (t) => flatOnTop(t, LEFT) && flatOnTop(t, RIGHT)) ?? [];
+      w.emit('topcross', 'turn', 'Turn the top', 'Two flat edges make a line. Turn the top until the line goes from left to right.', turn);
+      w.emit('topcross', 'line', 'Cross Trick', 'The line turns into a cross!', ALG.topCross);
     } else if (flat.length === 2) {
-      const turn = w.turnsUntil('U', (t) => flatOnRoof(t, BACK) && flatOnRoof(t, LEFT)) ?? [];
-      w.emit('topcross', 'turn', 'Turn the roof', 'Two flat edges make a corner shape. Turn the top until they are at the back and the left.', turn);
-      w.emit('topcross', 'bend', 'Corner to line', say, ALG.roofCross);
+      const turn = w.turnsUntil('U', (t) => flatOnTop(t, BACK) && flatOnTop(t, LEFT)) ?? [];
+      w.emit('topcross', 'turn', 'Turn the top', 'Two flat edges make an L. Turn the top until they are at the back and on the left.', turn);
+      w.emit('topcross', 'bend', 'Cross Trick', 'The L turns into a line.', ALG.topCross);
     } else {
-      w.emit('topcross', 'dot', 'Dot to corner', `No roof edge is flat yet. ${say}`, ALG.roofCross);
+      w.emit('topcross', 'dot', 'Cross Trick', 'No edge is flat yet. After this trick, two are.', ALG.topCross);
     }
   }
 }
 
 const matchedSides = (s: CubeState): Vec[] => SIDES.filter((a) => s.colorAt(top(a), a) === s.centerColor(a));
 
-// Step 6: each roof edge above its own wall.
-function roofEdges(w: Work): void {
+// Step 6: each arm of the top cross above its own side.
+function topEdges(w: Work): void {
   for (let guard = 0; guard < 5; guard++) {
     let best: string[] = [];
     let bestCount = -1;
@@ -307,7 +306,7 @@ function roofEdges(w: Work): void {
         best = option;
       }
     }
-    w.emit('topedges', 'count', 'Count the matches', bestCount === 4 ? 'Turn the top until all four roof edges are level with their side centers.' : 'Turn the top until two roof edges are level with their side centers.', best);
+    w.emit('topedges', 'count', 'Find the smooth arms', bestCount === 4 ? 'Turn the top until all four arms of the cross are smooth with their sides.' : 'Turn the top until two arms of the cross are smooth with their sides.', best);
     if (bestCount === 4) return;
 
     const ok = matchedSides(w.s);
@@ -316,49 +315,26 @@ function roofEdges(w: Work): void {
         const after = t.clone().apply(ALG.swapEdges);
         return TURN_OPTIONS('U').some((option) => matchedSides(after.clone().apply(option)).length === 4);
       };
-      const face = w.turnsUntil('y', works) ?? [];
-      w.emit('topedges', 'face', 'Hold it right', 'Turn the whole cube so the two matching edges are at the back and the right.', face);
-      w.emit('topedges', 'swap', 'Swap two edges', 'These moves swap the front and left roof edges.', ALG.swapEdges);
+      w.face('topedges', 'face', 'Hold it this way', 'Turn the whole cube until the two smooth arms are at the back and on the right.', works);
+      w.emit('topedges', 'swap', 'Arm Swap', 'The front arm and the left arm trade places.', ALG.swapEdges);
     } else {
-      w.emit('topedges', 'swap-any', 'Swap two edges', 'The matching edges are across from each other. Do the moves once from here, then count again.', ALG.swapEdges);
+      w.emit('topedges', 'swap-any', 'Arm Swap', 'The smooth arms are across from each other. Do the Arm Swap once from here, then look again.', ALG.swapEdges);
     }
   }
 }
 
-const placedCorners = (s: CubeState): Vec[] => {
-  const g = s.frame();
-  return ROOF_CORNER_CELLS.filter((cell) => sameVec(rotate(g, VECS[s.cubieAt(cell)]), cell));
-};
+const twisted = (s: CubeState, cell: Vec = CELL.UFR): boolean => s.colorAt(cell, UP) !== 'U';
 
-// Step 7: each roof corner in its own spot (it may still be twisted).
-function roofCorners(w: Work): void {
-  for (let guard = 0; guard < 5; guard++) {
-    const ok = placedCorners(w.s);
-    if (ok.length === 4) return;
-    if (ok.length > 0) {
-      const face = w.turnsUntil('y', (t) => placedCorners(t).some((cell) => sameVec(cell, CELL.UFR))) ?? [];
-      const pieces = [pieceName(w.s.cubieAt(ok[0]))];
-      w.emit('topcorners', 'face', 'Find the corner that is home', 'One corner is already in its own spot. Turn the whole cube so it is at the front-right.', face, { pieces });
-      w.emit('topcorners', 'cycle', 'Shuffle three corners', 'The front-right corner stays. The other three trade places.', ALG.cycleCorners, { pieces });
-    } else {
-      w.emit('topcorners', 'cycle-any', 'Shuffle three corners', 'No corner is home yet. Do the moves once from any side, then look again.', ALG.cycleCorners);
-    }
-  }
-}
-
-const twisted = (s: CubeState): boolean => s.colorAt(CELL.UFR, UP) !== 'U';
-
-// Step 8: twist the roof corners flat.
+// Step 7: make the four top corners lie flat. They may still sit in each other's places.
 function twist(w: Work): void {
   for (let guard = 0; guard < 6; guard++) {
-    const finish = w.turnsUntil('U', (t) => t.isSolved());
-    if (finish) {
-      w.emit('twist', 'finish', 'Last turn', 'Turn the top until everything lines up. Solved!', finish);
+    if (!TOP_CORNER_CELLS.some((cell) => twisted(w.s, cell))) {
+      const finish = w.turnsUntil('U', (t) => matchedSides(t).length === 4) ?? [];
+      w.emit('twist', 'finish', 'Line up the top', 'All four corners are flat. Turn the top until the cross is smooth with the sides.', finish);
       return;
     }
-    const next = w.turnsUntil('U', twisted);
-    if (!next) return;
-    w.emit('twist', 'next', 'Next corner', 'Turn only the top until a twisted corner is at the front-right. Do not turn the whole cube.', next);
+    const next = w.turnsUntil('U', twisted) ?? [];
+    w.emit('twist', 'next', 'Next corner', 'Turn only the top until a corner that is not flat is at the front right. Do not turn the whole cube!', next);
     const t = w.s.clone();
     let reps = 0;
     do {
@@ -366,7 +342,24 @@ function twist(w: Work): void {
       reps += 2;
     } while (twisted(t) && reps < 6);
     const pieces = [pieceName(w.s.cubieAt(CELL.UFR))];
-    w.emit('twist', 'twist', `Down Move ×${reps}`, "Repeat R' D' R D until this corner lies flat on top. The rest of the cube looks broken for a while. That is normal!", repeatAlg(ALG.twist, reps), { pieces, reps });
+    w.emit('twist', 'twist', `Down Move ×${reps}`, 'Do the Down Move until this corner lies flat. The bottom looks broken now. That is normal!', repeatAlg(ALG.twist, reps), { pieces, reps });
+  }
+}
+
+const homeCorners = (s: CubeState): Vec[] => TOP_CORNER_CELLS.filter((cell) => s.isHome(s.cubieAt(cell)));
+
+// Step 8: the flat top corners go home. A finger tells which one already is: it feels smooth on both sides.
+function topCorners(w: Work): void {
+  for (let guard = 0; guard < 5; guard++) {
+    const ok = homeCorners(w.s);
+    if (ok.length === 4) return;
+    if (ok.length > 0) {
+      const pieces = [pieceName(w.s.cubieAt(ok[0]))];
+      w.face('topcorners', 'face', 'Smooth corner to the front right', 'One corner is smooth already. Turn the whole cube until it is at the front right.', (t) => homeCorners(t).some((cell) => sameVec(cell, CELL.UFR)), pieces);
+      w.emit('topcorners', 'cycle', 'Corner Swap', 'The corner at the front right stays. The other three trade places.', ALG.swapCorners, { pieces });
+    } else {
+      w.emit('topcorners', 'cycle-any', 'Corner Swap', 'Every corner still has a bump. Do the Corner Swap once from here, then look again.', ALG.swapCorners);
+    }
   }
 }
 
@@ -378,10 +371,10 @@ export function solve(state: CubeState): Chunk[] {
   cross(w);
   corners(w);
   middle(w);
-  roofCross(w);
-  roofEdges(w);
-  roofCorners(w);
+  topCross(w);
+  topEdges(w);
   twist(w);
+  topCorners(w);
   return w.out;
 }
 

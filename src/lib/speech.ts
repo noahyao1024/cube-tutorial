@@ -2,6 +2,8 @@
 // Silent when the browser has no voice for the language, or when voice is off.
 
 import { useEffect, useState } from 'react';
+import { parseAlg } from '../cube/notation';
+import { chantOf } from '../i18n';
 import type { Lang } from './lang';
 import { settings } from './store';
 
@@ -17,13 +19,12 @@ function voiceFor(lang: Lang): SpeechSynthesisVoice | null {
   return fits.sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
-/** Text as it should sound: no markdown, and move letters read the way the lessons say them. */
+/** Text as it should sound: no markdown, and turns in words. Nobody has to know the letters. */
 export function sayable(text: string, lang: Lang): string {
   return text
-    .replace(/\*\*|`/g, '')
-    .replace(/\s?×(\d+)/g, (_, n: string) => (lang === 'zh' ? (n === '2' ? '，两次' : `，${n} 次`) : `, ${n} times`))
-    .replace(/\b([UDLRFBxyz])2\b/g, lang === 'zh' ? '$1 两下' : '$1 two')
-    .replace(/\b([UDLRFBxyz])['′]/g, lang === 'zh' ? '$1 撇' : '$1 prime');
+    .replace(/\*\*/g, '')
+    .replace(/`([^`]+)`/g, (_, alg: string) => chantOf(parseAlg(alg), lang))
+    .replace(/\s?×(\d+)/g, (_, n: string) => (lang === 'zh' ? (n === '2' ? '，两次' : `，${n} 次`) : `, ${n} times`));
 }
 
 /** Say something now, cutting off whatever was being said. Call it from a tap the first time: phones insist. */

@@ -3,17 +3,18 @@ import { parseAlg } from '../cube/notation';
 import { Practice } from '../cube/practice';
 import { STAGES, practiceState } from '../cube/solver';
 import { mirrorLessons } from '../courses/mirror/localize';
-import { stageName, useLang, useT } from '../i18n';
+import { sideNames, stageName, useLang, useT } from '../i18n';
+import { TRICKS } from '../courses/mirror/scenes';
 import { sceneStart } from '../courses/scene';
 import type { Lesson, Scene, Slide, Task } from '../courses/types';
 import { chime, wake } from '../lib/sound';
 import { fixAt, markDone, reducedMotion, settings, useStore } from '../lib/store';
 import { href } from '../router';
 import type { Stage } from '../view/Stage';
-import { Confetti, LevelFigure, Mira, Note, SizeRuler, cx } from '../ui/bits';
+import { Confetti, Mira, Note, SizeRuler, SmoothFigure, cx } from '../ui/bits';
 import { CubeStage } from '../ui/CubeStage';
 import { CopyDeck, MovesDeck } from '../ui/copy';
-import { CoachBox, MovePad, useCoach } from '../ui/decks';
+import { CoachBox, LettersSwitch, MovePad, useCoach } from '../ui/decks';
 import { ArrowHintIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, HandIcon, PlusIcon, StarIcon } from '../ui/icons';
 import { Rich } from '../ui/rich';
 
@@ -53,7 +54,10 @@ function Quiz({ task, onWin }: { task: Extract<Task, { kind: 'quiz' }>; onWin: (
               }
             }}
           >
-            <span className="quiz-letter">{'ABC'[i]}</span> {option}
+            <span className="quiz-letter">{'ABC'[i]}</span>
+            <span>
+              <Rich text={option} />
+            </span>
           </button>
         ))}
       </div>
@@ -86,8 +90,8 @@ function Finished({ lesson }: { lesson: Lesson }) {
       <p>
         {last
           ? t(
-              'All eight steps, from a spiky mess to a smooth cube. Now try it from the very start, on your own cube or in the playground.',
-              '八个步骤全学完了，从乱七八糟到平平整整。现在从头试一遍吧，用你自己的魔方，或者去自由玩。',
+              'All eight steps, from a spiky mess to a smooth cube. Now do it from the very start, on your own cube.',
+              '八个步骤全学完了，从乱七八糟到平平整整。现在用你自己的魔方，从头做一遍吧。',
             )
           : lesson.step
             ? t(`You can now build “${lesson.title.toLowerCase()}”. Try it on your own cube before you go on.`, `你已经会“${lesson.title}”了。继续之前，先在你自己的魔方上试一试。`)
@@ -99,8 +103,8 @@ function Finished({ lesson }: { lesson: Lesson }) {
             {t(`Next: ${next.title}`, `下一课：${next.title}`)} <ArrowRightIcon />
           </a>
         ) : (
-          <a className="btn btn-gold btn-big" href={href.play}>
-            {t('Open the playground', '去自由玩')} <ArrowRightIcon />
+          <a className="btn btn-gold btn-big" href={href.fix} onClick={() => fixAt(0)}>
+            {t('Fix my cube', '还原我的魔方')} <ArrowRightIcon />
           </a>
         )}
         <a className="btn" href={href.course}>
@@ -130,7 +134,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   const own = ownAt === at && task?.kind === 'follow';
   const doing = (task?.kind === 'follow' || task?.kind === 'practice') && !own;
   const ownScene = useMemo<Scene>(
-    () => (task?.kind === 'follow' ? { ...scene, alg: Array.from({ length: task.times ?? 1 }, () => ({ label: task.name, moves: task.alg })) } : scene),
+    () => (task?.kind === 'follow' ? { ...scene, alg: Array.from({ length: task.times ?? 1 }, () => ({ label: task.name, moves: task.alg, trick: task.name in TRICKS })) } : scene),
     [task, scene],
   );
   const won = !!wins[at] || (task?.kind === 'goggles' && xray);
@@ -144,17 +148,17 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   const times = task?.kind === 'follow' ? (task.times ?? 1) : 1;
   const turn = session ? Math.min(times, times - session.plan.length + 1) : 0;
   const coachLabel =
-    !session || !task ? '' : task.kind === 'practice' ? stageName(task.stage, lang) : times > 1 ? t(`Round ${turn} of ${times}`, `第 ${turn} 轮，共 ${times} 轮`) : t('Your turn', '轮到你了');
+    !session || !task ? '' : task.kind === 'practice' ? stageName(task.stage, lang) : times > 1 ? t(`Time ${turn} of ${times}`, `第 ${turn} 遍，共 ${times} 遍`) : t('Your turn', '轮到你了');
 
   // Each slide sets the cube up the way it wants it.
   useEffect(() => {
     if (!stage) return;
     if (scene.xray !== undefined) settings.set({ xray: scene.xray });
-    stage.setLabels(!!scene.labels);
+    stage.setLabels(scene.labels ? sideNames(scene.labels, lang) : null);
     stage.setOrbit(scene.orbit ?? 'guided');
     stage.setView(scene.view ?? 'home');
     stage.setAutoRotate(!!scene.spin && !reducedMotion());
-  }, [stage, scene]);
+  }, [stage, scene, lang]);
 
   useEffect(() => {
     if (!finished) return;
@@ -207,7 +211,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
               scene={ownScene}
               onFinish={win}
               onExit={() => setOwnAt(-1)}
-              finish={t('You did every move on your own cube!', '每一步都在你自己的魔方上做完了！')}
+              finish={t('You did it on your own cube!', '你在自己的魔方上做到了！')}
             />
           ) : session ? (
             <div className="deck">
@@ -219,7 +223,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                   <p>
                     {task?.kind === 'practice'
                       ? t('Want another go? Every new cube is different.', '再来一次？每个新魔方都不一样。')
-                      : t('Those moves are in your fingers now.', '这些转法，你的手指已经记住了。')}
+                      : t('Your fingers know it now.', '你的手指已经记住了。')}
                   </p>
                   <button type="button" className="btn btn-small" onClick={again}>
                     <PlusIcon /> {task?.kind === 'practice' ? t('New cube', '换个新魔方') : t('Do it again', '再做一次')}
@@ -228,7 +232,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
               </CoachBox>
             </div>
           ) : (
-            <MovesDeck key={at} stage={stage} scene={scene} finish={t('Nice copying! You can go on, or copy it again.', '跟得真好！可以继续，也可以再做一遍。')} />
+            <MovesDeck key={at} stage={stage} scene={scene} step={lesson.step} finish={t('Nice work! Go to the next page, or do it again.', '做得真好！去下一页，或者再做一遍。')} />
           )}
         </CubeStage>
 
@@ -248,7 +252,8 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                 </p>
               ))}
               {slide.extra === 'sizes' && <SizeRuler xray={xray} />}
-              {slide.extra === 'level' && <LevelFigure />}
+              {slide.extra === 'smooth' && <SmoothFigure />}
+              {slide.extra === 'letters' && <LettersSwitch />}
               {task?.kind === 'quiz' && <Quiz key={at} task={task} onWin={win} />}
               {task?.kind === 'goggles' && (
                 <p className={cx('todo', won && 'todo-done')}>
@@ -263,7 +268,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                     {won ? <CheckIcon /> : <HandIcon />}{' '}
                     {won
                       ? t('Done! You can go on, or try again.', '完成了！可以继续，也可以再试一次。')
-                      : t('Copy each move on your own cube, then press Done.', '在你自己的魔方上照着转，每做好一步就按“做好了”。')}
+                      : t('Do each turn on your own cube, then press Done.', '在你自己的魔方上照着转，每转好一下就按“做好了”。')}
                   </p>
                   <button type="button" className="chip-toggle" onClick={() => setOwnAt(-1)}>
                     {t('Use the cube on the screen instead', '改用屏幕上的魔方')}
@@ -275,7 +280,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
                   <p className={cx('todo', won && 'todo-done')}>
                     {won ? <CheckIcon /> : <Mira size={30} />} {won
                       ? t('Done! You can go on, or try again.', '完成了！可以继续，也可以再试一次。')
-                      : t('Swipe a layer of the cube to turn it, or tap a letter.', '在魔方上划动一层来转它，或者点字母按钮。')}
+                      : t('Swipe a layer of the cube to turn it, or tap a picture.', '在魔方上划动一层来转它，或者点下面的图片。')}
                   </p>
                   <MovePad onMove={coach.move} want={session.done ? null : session.expected()} />
                   <button type="button" className={cx('chip-toggle', arrows && 'chip-toggle-on')} aria-pressed={arrows} onClick={() => settings.set({ arrows: !arrows })}>

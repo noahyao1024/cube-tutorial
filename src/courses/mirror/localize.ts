@@ -11,7 +11,6 @@ import { MIRROR_ZH, type SlideZh } from './lessons.zh';
 function slideZh(slide: Slide, zh: SlideZh | undefined): Slide {
   if (!zh) return slide;
   let task: Task | undefined = slide.task;
-  if (task?.kind === 'follow' && zh.name) task = { ...task, name: zh.name };
   if (task?.kind === 'quiz' && zh.quiz) task = { ...task, ...zh.quiz };
   return { ...slide, title: zh.title, body: zh.body, tip: slide.tip ? (zh.tip ?? slide.tip) : undefined, task };
 }
@@ -28,8 +27,10 @@ function stepZh(step: FixStep): FixStep {
     ...step,
     title: zh.title,
     goal: zh.goal,
+    test: zh.test,
     ask: zh.ask,
-    repeat: step.repeat ? (zh.repeat ?? step.repeat) : undefined,
+    yes: zh.yes,
+    tip: step.tip && (zh.tip ?? step.tip),
     looks: step.looks.map((look) => ({ ...look, ...(zh.looks[look.id] ?? {}) })),
   };
 }

@@ -95,16 +95,6 @@ export const EyeIcon = () => (
     <circle cx="12" cy="12" r="2.6" fill="currentColor" />
   </Icon>
 );
-/** Turn the whole cube: `left` matches the move y, otherwise y'. */
-export const CubeTurnIcon = ({ left }: { left: boolean }) => (
-  <Icon>
-    <g transform={left ? undefined : 'matrix(-1 0 0 1 24 0)'}>
-      <path d="M20 9.5C18.5 7 15.5 5.5 12 5.5S5.5 7 4 9.5" />
-      <path d="M3.5 5v5h5" />
-      <rect x="8.5" y="11.5" width="7" height="7" rx="1.5" />
-    </g>
-  </Icon>
-);
 export const ArrowHintIcon = () => (
   <Icon>
     <path d="M5 16c1-6 6-9 13-8" />
@@ -128,6 +118,13 @@ export const HandIcon = ({ size }: { size?: number }) => (
 export const CloseIcon = () => (
   <Icon size={18}>
     <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+/** A magnifying glass: check my cube. */
+export const SearchIcon = () => (
+  <Icon size={20}>
+    <circle cx="10.5" cy="10.5" r="6" />
+    <path d="m15.2 15.2 5 5" />
   </Icon>
 );
 /** A speech bubble: read it aloud. */

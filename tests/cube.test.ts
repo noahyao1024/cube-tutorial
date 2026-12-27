@@ -53,7 +53,7 @@ describe('cube state', () => {
     expect(CubeState.from(repeatAlg(ALG.righty, 6)).isSolved()).toBe(true);
     expect(CubeState.from(repeatAlg(ALG.lefty, 6)).isSolved()).toBe(true);
     expect(CubeState.from(repeatAlg(ALG.swapEdges, 6)).isSolved()).toBe(true);
-    expect(CubeState.from(repeatAlg(ALG.cycleCorners, 3)).isSolved()).toBe(true);
+    expect(CubeState.from(repeatAlg(ALG.swapCorners, 3)).isSolved()).toBe(true);
     expect(CubeState.from(repeatAlg(ALG.twist, 6)).isSolved()).toBe(true);
     expect(CubeState.from('R U').isSolved()).toBe(false);
   });
@@ -70,27 +70,59 @@ describe('cube state', () => {
 });
 
 describe('the taught tricks do what the lessons say', () => {
-  it('send it right / left drops the roof-front edge into the middle layer', () => {
-    const right = CubeState.from(invertAlg(ALG.goRight));
-    expect(right.pos(pieceIndex('FR'))).toEqual(cellFromName('UF'));
-    expect(levelOf(right)).toBe(3);
-    const left = CubeState.from(invertAlg(ALG.goLeft));
-    expect(left.pos(pieceIndex('FL'))).toEqual(cellFromName('UF'));
-    expect(levelOf(left)).toBe(3);
+  it('send it right / left takes the edge on top in front of you home, on the side whose center it is as tall as', () => {
+    for (const [alg, side] of [[ALG.goRight, 'R'], [ALG.goLeft, 'L']] as const) {
+      const s = CubeState.from(invertAlg(alg));
+      expect(levelOf(s)).toBe(3);
+      expect(s.colorAt(top('F'), FACE_VEC.F)).toBe(s.centerColor(FACE_VEC.F));
+      expect(s.colorAt(top('F'), FACE_VEC.U)).toBe(s.centerColor(FACE_VEC[side]));
+      expect(s.apply(alg).isSolved()).toBe(true);
+    }
   });
 
-  it('roof cross: dot -> corner -> line -> cross', () => {
+  it('an edge sent the wrong way comes home with the other trick, done twice', () => {
+    for (const [wrong, right] of [[ALG.goRight, ALG.goLeft], [ALG.goLeft, ALG.goRight]] as const) {
+      const s = CubeState.from(invertAlg(right)).apply(wrong);
+      expect(s.isSolved()).toBe(false);
+      expect(levelOf(s.apply(right).apply(right))).toBe(4);
+    }
+  });
+
+  it('one Righty or Lefty takes a standing corner home, and two Rightys stand a flat one up', () => {
+    const random = seededRandom(17);
+    const seen = { right: 0, left: 0, stand: 0 };
+    for (let n = 0; n < 200; n++) {
+      const s = practiceState('corners', random);
+      for (const chunk of solve(s)) {
+        s.apply(chunk.moves);
+        if (chunk.stage !== 'corners' || !(chunk.kind in seen)) continue;
+        seen[chunk.kind as keyof typeof seen]++;
+        const corner = pieceIndex(chunk.pieces![0]);
+        if (chunk.kind === 'stand') {
+          expect(chunk.moves.join(' ')).toBe(repeatAlg(ALG.righty, 2).join(' '));
+          expect(s.pos(corner)[1]).toBe(1);
+          expect(s.stickerDir(corner, 'D')[1]).toBe(0);
+        } else {
+          expect(chunk.moves.join(' ')).toBe(chunk.kind === 'right' ? ALG.righty : ALG.lefty);
+          expect(s.isHome(corner)).toBe(true);
+        }
+      }
+    }
+    for (const count of Object.values(seen)) expect(count).toBeGreaterThan(40);
+  });
+
+  it('cross trick: nothing -> an L -> a line -> the cross', () => {
     const flat = (s: CubeState) => (['F', 'R', 'B', 'L'] as const).filter((side) => s.colorAt(top(side), FACE_VEC.U) === 'U');
     // Start from a cross and undo the trick: that is the "line" case, left to right.
-    const line = CubeState.from(invertAlg(ALG.roofCross));
+    const line = CubeState.from(invertAlg(ALG.topCross));
     expect(flat(line)).toEqual(['R', 'L']);
-    // Undo it again from the line, the other way round, to get a corner shape at back-left.
-    const bend = CubeState.from(invertAlg(`${ALG.roofCross} ${ALG.roofCross}`));
+    // Undo it again from the line, the other way round, to get an L at the back and on the left.
+    const bend = CubeState.from(invertAlg(`${ALG.topCross} ${ALG.topCross}`));
     expect(flat(bend).sort()).toEqual(['B', 'L']);
-    expect(flat(bend.clone().apply(ALG.roofCross)).sort()).toEqual(['L', 'R']);
+    expect(flat(bend.clone().apply(ALG.topCross)).sort()).toEqual(['L', 'R']);
   });
 
-  it('swap edges: with matches at the back and right, front and left trade places', () => {
+  it('arm swap: with matches at the back and right, front and left trade places', () => {
     const s = CubeState.from(`${ALG.swapEdges} U`);
     expect(s.pos(pieceIndex('UB'))).toEqual(cellFromName('UB'));
     expect(s.pos(pieceIndex('UR'))).toEqual(cellFromName('UR'));
@@ -98,13 +130,14 @@ describe('the taught tricks do what the lessons say', () => {
     expect(s.pos(pieceIndex('UL'))).toEqual(cellFromName('UF'));
   });
 
-  it('shuffle corners keeps the front-right corner and every edge', () => {
-    const s = CubeState.from(ALG.cycleCorners);
-    expect(s.pos(pieceIndex('UFR'))).toEqual(cellFromName('UFR'));
-    expect(levelOf(s)).toBe(6);
+  it('corner swap: the front-right corner stays home, the other three trade places and stay flat', () => {
+    const s = CubeState.from(ALG.swapCorners);
+    expect(s.isHome(pieceIndex('UFR'))).toBe(true);
+    for (const name of ['UFL', 'UBR', 'UBL']) expect(s.isHome(pieceIndex(name))).toBe(false);
+    expect(levelOf(s)).toBe(7);
   });
 
-  it('the down move twice twists the front-right roof corner in place', () => {
+  it('the down move twice twists the front-right corner on top in place', () => {
     const s = CubeState.from(repeatAlg(ALG.twist, 2));
     expect(s.pos(pieceIndex('UFR'))).toEqual(cellFromName('UFR'));
     expect(s.isHome(pieceIndex('UFR'))).toBe(false);
@@ -144,7 +177,14 @@ describe('solver', () => {
     expect(solve(CubeState.solved())).toEqual([]);
   });
 
-  it('holds matching roof edges at the back and right before swapping', () => {
+  it('never asks for one turn of the back, where nobody can see which way it goes', () => {
+    const random = seededRandom(12);
+    const asked = new Set<string>();
+    for (let n = 0; n < 200; n++) for (const chunk of solve(CubeState.from(randomScramble(random)))) for (const move of chunk.moves) asked.add(move);
+    expect([...asked].filter((move) => /^B'?$/.test(move))).toEqual([]);
+  });
+
+  it('holds the smooth arms at the back and on the right before swapping', () => {
     const random = seededRandom(11);
     let seen = 0;
     for (let n = 0; n < 300; n++) {

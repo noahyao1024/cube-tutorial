@@ -9,7 +9,7 @@ import { stageName, useT } from '../i18n';
 import type { Stage } from '../view/Stage';
 import { Confetti, cx } from '../ui/bits';
 import { CubeStage } from '../ui/CubeStage';
-import { CoachBox, MovePad, PaceSwitch, useCoach } from '../ui/decks';
+import { CoachBox, LettersSwitch, MovePad, PaceSwitch, useCoach } from '../ui/decks';
 import { ArrowHintIcon, ArrowLeftIcon, CheckIcon, PauseIcon, PlayIcon, RestartIcon, ShuffleIcon, UndoIcon } from '../ui/icons';
 
 const newSession = (state: CubeState, coached: boolean): Practice => new Practice(state, { goalLevel: 8, protect: coached });
@@ -134,6 +134,7 @@ export function PlaygroundPage() {
             <button type="button" className={cx('chip-toggle', s.arrows && 'chip-toggle-on')} aria-pressed={s.arrows} onClick={() => settings.set({ arrows: !s.arrows })}>
               <ArrowHintIcon /> {s.arrows ? t('Arrow hints on', '箭头提示：开') : t('Arrow hints off', '箭头提示：关')}
             </button>
+            <LettersSwitch />
           </div>
 
           {coached && !session.done && (
@@ -158,10 +159,12 @@ export function PlaygroundPage() {
               <b>{t('Drag', '拖动')}</b>
               {t(' the blue background to look around.', '蓝色背景，就能转着看。')}
             </li>
-            <li>
-              <b>{t('Keys', '键盘')}</b>
-              {t(' U D L R F B turn the sides. Hold Shift to go the other way.', '：U D L R F B 转各个面。按住 Shift 就反着转。')}
-            </li>
+            {s.letters && (
+              <li>
+                <b>{t('Keys', '键盘')}</b>
+                {t(' U D L R F B turn the sides. Hold Shift to go the other way.', '：U D L R F B 转各个面。按住 Shift 就反着转。')}
+              </li>
+            )}
           </ul>
         </article>
       </div>

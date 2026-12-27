@@ -11,7 +11,7 @@ function LessonRow({ lesson, done, next }: { lesson: Lesson; done: boolean; next
   return (
     <li>
       <a className={cx('lesson-row', done && 'lesson-row-done', next && 'lesson-row-next')} href={href.lesson(lesson.id)}>
-        <StepCube picture={lesson.picture} size={58} all={lesson.id === 'twist' && done} />
+        <StepCube picture={lesson.picture} size={58} all={lesson.id === 'topcorners' && done} />
         <span className="lesson-row-text">
           <span className="eyebrow">
             {lesson.step ? t(`Step ${lesson.step}`, `第 ${lesson.step} 步`) : t('Get ready', '准备')} · {t(`about ${lesson.minutes} min`, `约 ${lesson.minutes} 分钟`)}
@@ -57,8 +57,8 @@ export function CoursePage() {
           <h1>{t('Mirror cube', '镜面魔方')}</h1>
           <p className="lead">
             {t(
-              'It looks impossible, but inside it is an ordinary 3×3 cube. You will solve it like a builder: thin floor first, then the middle, then the thick roof.',
-              '它看起来很难，其实里面就是一个普通的三阶魔方。你会像盖房子一样还原它：先打薄薄的地板，再盖中间，最后盖厚厚的屋顶。',
+              'It looks impossible, but inside it is an ordinary 3×3 cube. You build it like a tower of blocks: first the bottom, then the middle, then the top.',
+              '它看起来很难，其实里面就是一个普通的三阶魔方。你会像搭积木一样还原它：先是底层，再是中间层，最后是顶层。',
             )}
           </p>
           <div className="meter" role="img" aria-label={t(`${finished} of ${lessons.length} lessons done`, `已学完 ${finished} / ${lessons.length} 课`)}>
@@ -96,8 +96,8 @@ export function CoursePage() {
           <h2>{t('Fix my cube', '还原我的魔方')}</h2>
           <p>
             {t(
-              'Got a real mirror cube that is all mixed up? Keep it in your hands. At every step, tap what your cube looks like and copy the moves.',
-              '手里有一个打乱的镜面魔方？拿着它跟我来。每一步，点一下你的魔方是什么样子，然后照着转。',
+              'Got a mixed-up mirror cube at home? Take it in your hands. Tap the picture that looks like it, and do what the cube on the screen does.',
+              '家里有一个打乱的镜面魔方？拿在手里。点一下和它一样的图片，屏幕上的魔方怎么转，你就怎么转。',
             )}
           </p>
         </div>
