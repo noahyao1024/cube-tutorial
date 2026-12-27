@@ -144,8 +144,11 @@ export function FixPage() {
     if (scene.xray !== undefined) settings.set({ xray: scene.xray });
     stage.setLabels(null);
     stage.setOrbit(scene.orbit ?? 'guided');
-    stage.setView(scene.view ?? 'home');
+    // Back on the last card of an example, after a break: the camera belongs where the example ends.
+    stage.setView((place.copy?.kind === 'done' && scene.end) || scene.view || 'home');
     stage.setAutoRotate(!!scene.spin && !reducedMotion());
+    // Only when the picture changes. While copying, the panel moves the camera itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, scene]);
 
   useEffect(() => {

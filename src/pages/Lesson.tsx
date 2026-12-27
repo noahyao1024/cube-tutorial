@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { parseAlg } from '../cube/notation';
 import { Practice } from '../cube/practice';
 import { STAGES, practiceState } from '../cube/solver';
+import { FIX_STEPS } from '../courses/mirror/fix';
 import { mirrorLessons } from '../courses/mirror/localize';
 import { sideNames, stageName, useLang, useT } from '../i18n';
 import { TRICKS } from '../courses/mirror/scenes';
@@ -14,7 +15,7 @@ import type { Stage } from '../view/Stage';
 import { Confetti, Mira, Note, SizeRuler, SmoothFigure, cx } from '../ui/bits';
 import { CubeStage } from '../ui/CubeStage';
 import { CopyDeck, MovesDeck } from '../ui/copy';
-import { CoachBox, LettersSwitch, MovePad, useCoach } from '../ui/decks';
+import { CoachBox, DemoDeck, LettersSwitch, MovePad, useCoach } from '../ui/decks';
 import { ArrowHintIcon, ArrowLeftIcon, ArrowRightIcon, CheckIcon, HandIcon, PlusIcon, StarIcon } from '../ui/icons';
 import { Rich } from '../ui/rich';
 
@@ -127,8 +128,9 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   const total = lesson.slides.length;
   const finished = at >= total;
   const slide: Slide = lesson.slides[Math.min(at, total - 1)];
-  const scene = slide.scene ?? EMPTY;
-  const task = slide.task;
+  // At the end the cube shows what the lesson was for, also for a learner who skipped the practice.
+  const scene = (finished ? lesson.step && FIX_STEPS[lesson.step - 1].goalScene : slide.scene) || EMPTY;
+  const task = finished ? undefined : slide.task;
   // A "follow" page can be done on the learner's own cube instead: then the screen shows each move and waits.
   const [ownAt, setOwnAt] = useState(-1);
   const own = ownAt === at && task?.kind === 'follow';
@@ -211,7 +213,9 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
 
       <div className="lesson-grid" ref={grid}>
         <CubeStage stage={stage} onReady={setStage} sheet={sheet} homeView={scene.view ?? 'home'}>
-          {finished ? null : own ? (
+          {finished ? (
+            <DemoDeck key="end" stage={stage} scene={scene} />
+          ) : own ? (
             <CopyDeck
               key={`own-${at}`}
               stage={stage}

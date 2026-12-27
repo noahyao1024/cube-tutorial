@@ -25,6 +25,9 @@ export type CopyStep =
   | { kind: 'lost'; group: number }
   | { kind: 'done' };
 
+/** Turned the wrong way? These turns put it right: the first one takes it back, the second one does it. */
+export const afterWrongWay = (move: string): string[] => [move, move];
+
 const sameGroup = (a: MoveGroup, b: MoveGroup): boolean => a.label === b.label && a.until === b.until && !!a.adjust === !!b.adjust && a.moves.join(' ') === b.moves.join(' ');
 
 export class CopyPlan {

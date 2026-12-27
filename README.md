@@ -90,7 +90,8 @@ so it works like a guide you follow with the cube in your hands. Everything happ
 
 It will. Nobody makes 150 turns without a slip, least of all a child, and on a mirror cube you hardly see it happen.
 
-- **Oops** on every turn card shows the turn that undoes a wrong one.
+- **Oops** on every turn card says how to put a wrong turn right. Turned the wrong way? Then the same turn two times: the
+  first one takes it back, the second one does it.
 - **It does not work** on every "turn until" card says what that can mean.
 - **No endless "again".** A trick that is repeated until something happens can only be needed so many times (`most` in a
   scene). After that a "not yet" means that a turn went wrong, and the page says so.

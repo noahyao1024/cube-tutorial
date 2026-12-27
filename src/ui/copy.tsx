@@ -3,9 +3,9 @@
 // asks what their cube looks like. See courses/copy.ts for the steps themselves.
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { invertMove, isHalfTurn, isRotation } from '../cube/notation';
+import { isHalfTurn, isRotation } from '../cube/notation';
 import { ALL_PIECES, pieceKind, resolvePieces } from '../cube/pieces';
-import { CopyPlan, type CopyStep } from '../courses/copy';
+import { CopyPlan, type CopyStep, afterWrongWay } from '../courses/copy';
 import { CHECK_FIRST } from '../courses/mirror/fix';
 import { sceneMoves, sceneStart } from '../courses/scene';
 import type { Scene } from '../courses/types';
@@ -293,7 +293,6 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
       );
     } else {
       const move = plan.moves[step.at];
-      const undo = invertMove(move);
       const start = place.index === 1 && place.time === 1;
       body = (
         <>
@@ -347,10 +346,16 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
               {isHalfTurn(move) ? (
                 <p>{t('Count again: it is two turns, the same way.', '再数一数：要往同一个方向转两下。')}</p>
               ) : (
-                <p>
-                  {t('Turned it the wrong way? Turn it back:', '转反了？先转回来：')} <Cap move={undo} size="small" /> {end(moveWordsIn(undo, lang))}
-                  {t(' Then try again.', '然后再试一次。')}
-                </p>
+                <>
+                  <p>
+                    {t('Turned it the wrong way? Then do this turn two times:', '转反了？那就这样转两下：')}{' '}
+                    {afterWrongWay(move).map((m, i) => (
+                      <Cap key={i} move={m} size="small" />
+                    ))}{' '}
+                    {end(moveWordsIn(move, lang))}
+                  </p>
+                  {!isRotation(move) && <p>{t('Turned another side? Turn that side back first.', '转错边了？先把那一边转回来。')}</p>}
+                </>
               )}
               <p>
                 {t('Not sure what went wrong?', '不知道哪里错了？')} {check}
@@ -437,7 +442,7 @@ export function CopyDeck({ stage, scene, guide, lessonStep, onExit, watch, onFin
           </div>
           <SayButton text={textOf(step)} />
         </div>
-        <div className="copy-actions copy-actions-one">
+        <div className="copy-actions">
           {back}
           {no ? main(t('Go on', '继续'), () => guide.onLook(no), <ArrowRightIcon />) : main(t('Check my cube', '检查我的魔方'), checkUp, <SearchIcon />)}
         </div>

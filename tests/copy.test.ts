@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STAGES, practiceState, randomScramble, seededRandom, solve } from '../src/cube/solver';
+import { invertMove } from '../src/cube/notation';
 import { CubeState } from '../src/cube/state';
-import { CopyPlan, type CopyStep } from '../src/courses/copy';
+import { CopyPlan, type CopyStep, afterWrongWay } from '../src/courses/copy';
 import { CASES } from '../src/courses/mirror/cases';
 import { FIX_STEPS, GOAL, firstAnswers, nextAnswers } from '../src/courses/mirror/fix';
 import { MIRROR_LESSONS } from '../src/courses/mirror/lessons';
@@ -82,6 +83,14 @@ describe('copying moves onto a real cube', () => {
     // Without `most`, one try is all there is.
     expect(new CopyPlan([righty({ until: CORNER_FLAT })]).answer({ kind: 'ask', group: 0 }, false)).toEqual({ kind: 'lost', group: 0 });
     expect(plan.back({ kind: 'lost', group: 0 })).toEqual({ kind: 'move', group: 0, at: 3 });
+  });
+
+  it('"Oops": after a turn the wrong way, what the page says puts the cube right', () => {
+    const mixed = CubeState.from(randomScramble(seededRandom(8)));
+    for (const move of ['U', 'D', 'L', 'R', 'F', 'B', 'd', 'y'].flatMap((m) => [m, `${m}'`])) {
+      const wrongWay = mixed.clone().apply(invertMove(move));
+      expect(wrongWay.apply(afterWrongWay(move)).equals(mixed.clone().apply(move)), move).toBe(true);
+    }
   });
 
   it('knows its own steps, so a saved place from an older version is not trusted', () => {
