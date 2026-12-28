@@ -2,21 +2,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { type Turn, parseMove, turnToMove } from '../cube/notation';
 import { ALL_PIECES } from '../cube/pieces';
-import { CubeState } from '../cube/state';
+import { CubeState, type Face } from '../cube/state';
 import { CubeView } from './CubeView';
-import { REACH, type Skin } from './mirror';
+import { REACH, type Skin, VIEWS, type ViewName } from './mirror';
 
-export type ViewName = 'home' | 'top' | 'below' | 'front' | 'side';
+export type { ViewName };
 export type OrbitMode = 'guided' | 'free';
-
-/** Camera angles: [turn around the cube, tilt down from straight above], in degrees. */
-const VIEWS: Record<ViewName, [number, number]> = {
-  home: [33, 62],
-  top: [24, 30],
-  below: [33, 126],
-  front: [14, 74],
-  side: [58, 66],
-};
 
 const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
 const TARGET = new THREE.Vector3(4, 6, 1.5);
@@ -94,7 +85,7 @@ export interface StageOptions {
 
 /**
  * One 3D scene with one cube in it: camera, lights, animated turns,
- * swipe-to-turn, a hint arrow and face letters.
+ * swipe-to-turn, a hint arrow and names for the six sides.
  */
 export class Stage {
   /** The position being shown. Only changes through setState and turn. */
@@ -117,6 +108,7 @@ export class Stage {
   private readonly ticks = new Set<Tick>();
   private readonly resizer: ResizeObserver;
   private readonly watcher: IntersectionObserver;
+  private looks: [readonly number[], readonly number[]] = [[], []];
   private queue: Promise<unknown> = Promise.resolve();
   private generation = 0;
   private dirty = true;
@@ -156,7 +148,6 @@ export class Stage {
     this.arrow.add(this.arrowTurner);
     this.arrow.visible = false;
     this.labels.visible = false;
-    this.buildLabels();
 
     // Listen before OrbitControls so a swipe on the cube can claim the gesture.
     canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -224,13 +215,76 @@ export class Stage {
 
   /** Light up some pieces (cubie indexes) and gray out others. */
   setLooks(glow: readonly number[], dim: readonly number[] = []): void {
+    this.looks = [glow, dim];
     this.view.setLooks(glow, dim);
     this.dirty = true;
   }
 
-  setLabels(on: boolean): void {
-    this.labels.visible = on;
+  /** Write a name next to each side, in any language, or take the names away with null. */
+  setLabels(names: Record<Face, string> | null): void {
+    this.clearLabels();
+    if (names) this.buildLabels(names);
+    this.labels.visible = !!names;
     this.dirty = true;
+  }
+
+  /**
+   * Draw a small still picture of a position into a canvas of its own, with this stage's cube and lights.
+   * It borrows the big canvas for a moment and puts everything back before the next frame is shown.
+   */
+  still(target: HTMLCanvasElement, state: CubeState, looks: { glow?: readonly number[]; dim?: readonly number[]; view?: ViewName }): void {
+    const g = target.getContext('2d');
+    if (!g || this.disposed) return;
+    const ratio = this.renderer.getPixelRatio();
+    const canvas = this.renderer.domElement;
+    const w = Math.min(target.clientWidth || 120, canvas.width / ratio);
+    const h = Math.min(target.clientHeight || 100, canvas.height / ratio);
+    target.width = Math.round(w * ratio);
+    target.height = Math.round(h * ratio);
+
+    const poses = ALL_PIECES.map((i) => this.view.group(i).quaternion.clone());
+    const kept = { looks: this.looks, arrow: this.arrow.visible, labels: this.labels.visible, y: this.spinner.position.y };
+    this.view.sync(state);
+    this.view.setLooks(looks.glow ?? [], looks.dim ?? []);
+    this.view.blush(1);
+    this.arrow.visible = this.labels.visible = false;
+    this.spinner.position.y = 0;
+
+    const [around, tilt] = VIEWS[looks.view ?? 'home'];
+    const lens = new THREE.PerspectiveCamera(FOV, w / h, 10, 2000);
+    lens.position.setFromSpherical(new THREE.Spherical(this.reach(w / h), rad(tilt), rad(around))).add(TARGET);
+    lens.lookAt(TARGET);
+    this.fill(lens, w, h);
+    this.renderer.setViewport(0, 0, w, h);
+    this.renderer.render(this.scene, lens);
+    g.drawImage(canvas, 0, canvas.height - target.height, target.width, target.height, 0, 0, target.width, target.height);
+
+    ALL_PIECES.forEach((i, n) => this.view.group(i).quaternion.copy(poses[n]));
+    this.view.setLooks(...kept.looks);
+    this.view.pulse(performance.now() / 1000);
+    this.arrow.visible = kept.arrow;
+    this.labels.visible = kept.labels;
+    this.spinner.position.y = kept.y;
+    this.renderer.setViewport(0, 0, canvas.width / ratio, canvas.height / ratio);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Cut away the empty space around the cube, so that a small picture shows it as big as it can. */
+  private fill(lens: THREE.PerspectiveCamera, w: number, h: number): void {
+    lens.updateMatrixWorld();
+    this.view.root.updateMatrixWorld();
+    const seen = new THREE.Box2();
+    const corner = new THREE.Vector3();
+    for (const box of this.view.boxes()) {
+      for (let k = 0; k < 8; k++) {
+        corner.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(lens);
+        seen.expandByPoint(new THREE.Vector2(((corner.x + 1) / 2) * w, ((1 - corner.y) / 2) * h));
+      }
+    }
+    const size = seen.getSize(new THREE.Vector2());
+    const middle = seen.getCenter(new THREE.Vector2());
+    const part = Math.max(size.x / w, size.y / h) * 1.08;
+    lens.setViewOffset(w, h, middle.x - (part * w) / 2, middle.y - (part * h) / 2, part * w, part * h);
   }
 
   setFloat(on: boolean): void {
@@ -251,7 +305,7 @@ export class Stage {
       c.minPolarAngle = rad(8);
       c.maxPolarAngle = rad(172);
     } else {
-      // Keep "front" facing the learner, so F, R and U stay where the letters say.
+      // Keep "front" facing the learner, so front, right and top stay where the words say.
       c.minAzimuthAngle = rad(-50);
       c.maxAzimuthAngle = rad(75);
       c.minPolarAngle = rad(14);
@@ -292,15 +346,19 @@ export class Stage {
     });
   }
 
+  /** How far away the camera has to be so that the wildest scramble still fits, in both directions. */
+  private reach(aspect: number): number {
+    const vertical = rad(FOV) / 2;
+    const horizontal = Math.atan(Math.tan(vertical) * aspect);
+    return (REACH * 1.04) / Math.sin(Math.min(vertical, horizontal));
+  }
+
   private resize(): void {
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // Far enough that the wildest scramble still fits, in both directions.
-    const vertical = rad(FOV) / 2;
-    const horizontal = Math.atan(Math.tan(vertical) * this.camera.aspect);
-    this.distance = (REACH * 1.04) / Math.sin(Math.min(vertical, horizontal));
+    this.distance = this.reach(this.camera.aspect);
     const offset = this.camera.position.clone().sub(TARGET).setLength(this.distance);
     this.camera.position.copy(TARGET).add(offset);
     this.camera.updateProjectionMatrix();
@@ -461,39 +519,52 @@ export class Stage {
     this.arrowTurner.rotation.z = facing + sign * rad(12) * (ease(Math.min(1, beat * 1.6)) - 0.5);
   }
 
-  // -- face letters -----------------------------------------------------------
+  // -- names of the sides ------------------------------------------------------
 
-  private buildLabels(): void {
-    const spots: [string, number, number, number][] = [
-      ['U', 4, 56, 2],
-      ['D', 4, -42, 2],
-      ['R', 54, 6, 2],
-      ['L', -44, 6, 2],
-      ['F', 4, 6, 50],
-      ['B', 4, 6, -46],
+  private clearLabels(): void {
+    for (const child of [...this.labels.children]) {
+      const { material } = child as THREE.Sprite;
+      material.map?.dispose();
+      material.dispose();
+    }
+    this.labels.clear();
+  }
+
+  private buildLabels(names: Record<Face, string>): void {
+    const spots: [Face, number, number, number][] = [
+      ['U', 4, 57, 2],
+      ['D', 4, -43, 2],
+      ['R', 57, 6, 2],
+      ['L', -47, 6, 2],
+      ['F', 4, 6, 52],
+      ['B', 4, 6, -48],
     ];
-    for (const [letter, x, y, z] of spots) {
-      const size = 128;
+    const high = 128;
+    for (const [face, x, y, z] of spots) {
       const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = size;
       const g = canvas.getContext('2d')!;
+      const font = '800 70px "Rubik Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif';
+      g.font = font;
+      const wide = Math.max(high, Math.ceil(g.measureText(names[face]).width) + 64);
+      canvas.width = wide;
+      canvas.height = high;
       g.fillStyle = '#ffffff';
       g.strokeStyle = '#101a3a';
       g.lineWidth = 9;
       g.beginPath();
-      g.roundRect(8, 8, size - 16, size - 16, 28);
+      g.roundRect(8, 8, wide - 16, high - 16, 36);
       g.fill();
       g.stroke();
       g.fillStyle = '#101a3a';
-      g.font = '800 78px "JetBrains Mono Variable", ui-monospace, monospace';
+      g.font = font; // a new size resets the canvas
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(letter, size / 2, size / 2 + 5);
+      g.fillText(names[face], wide / 2, high / 2 + 5);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, toneMapped: false }));
       sprite.position.set(x, y, z);
-      sprite.scale.setScalar(15);
+      sprite.scale.set((15 * wide) / high, 15, 1);
       this.labels.add(sprite);
     }
   }
@@ -615,6 +686,7 @@ export class Stage {
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerUp);
     this.controls.dispose();
+    this.clearLabels();
     this.view.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();

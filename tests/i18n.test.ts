@@ -9,9 +9,9 @@ import { MIRROR_ZH } from '../src/courses/mirror/lessons.zh';
 import { fixSteps, mirrorLessons } from '../src/courses/mirror/localize';
 import { sceneMoves } from '../src/courses/scene';
 import type { Scene } from '../src/courses/types';
-import { hasPhrase, moveWordsIn, phrase, stageName } from '../src/i18n';
+import { chantOf, hasPhrase, moveWordsIn, phrase, stageName } from '../src/i18n';
 
-const MOVES = ['U', 'D', 'L', 'R', 'F', 'B', 'x', 'y', 'z'].flatMap((f) => [f, `${f}'`, `${f}2`]);
+const MOVES = ['U', 'D', 'd', 'L', 'R', 'F', 'B', 'x', 'y', 'z'].flatMap((f) => [f, `${f}'`, `${f}2`]);
 
 /** Latin words left in Chinese text, once the `moves` in backticks are taken out. Single letters (U, R…) are fine. */
 function englishIn(text: string): string[] {
@@ -25,17 +25,16 @@ function allZhText(): string[] {
     for (const slide of lesson.slides) {
       out.push(slide.title, ...slide.body);
       if (slide.tip) out.push(slide.tip);
-      if (slide.task?.kind === 'follow') out.push(slide.task.name);
+      if (slide.task?.kind === 'follow') out.push(phrase(slide.task.name, 'zh'));
       if (slide.task?.kind === 'quiz') out.push(slide.task.question, slide.task.why, ...slide.task.options);
     }
   }
   for (const step of fixSteps('zh')) {
-    out.push(step.title, step.goal, step.ask);
-    if (step.repeat) out.push(step.repeat);
+    out.push(step.title, step.goal, step.test, step.ask, step.yes);
+    if (step.tip) out.push(step.tip);
     for (const look of step.looks) {
-      out.push(look.label, ...look.todo);
+      out.push(look.label, look.check);
       if (look.hint) out.push(look.hint);
-      if (look.check) out.push(look.check);
     }
   }
   return out;
@@ -52,7 +51,7 @@ describe('Chinese lessons', () => {
         const z = zh.slides[i];
         expect(z.body.length, where).toBe(slide.body.length);
         expect(!!z.tip, where).toBe(!!slide.tip);
-        if (slide.task?.kind === 'follow') expect(z.name, where).toBeTruthy();
+        if (slide.task?.kind === 'follow') expect(hasPhrase(slide.task.name), where).toBe(true);
         if (slide.task?.kind === 'quiz') {
           expect(z.quiz, where).toBeDefined();
           expect(z.quiz?.options.length, where).toBe(slide.task.options.length);
@@ -91,15 +90,16 @@ describe('Chinese lessons', () => {
     for (const step of FIX_STEPS) {
       const zh = FIX_ZH[step.stage];
       expect(zh, step.stage).toBeDefined();
-      expect(!!zh.repeat, step.stage).toBe(!!step.repeat);
+      for (const text of [zh.title, zh.goal, zh.test, zh.ask, zh.yes]) expect(text, step.stage).toBeTruthy();
+      expect(!!zh.tip, step.stage).toBe(!!step.tip);
+      // Bold words mark the same number of things.
+      const bold = (text: string) => text.match(/\*\*/g)?.length ?? 0;
+      expect(bold(zh.ask), step.stage).toBe(bold(step.ask));
       for (const look of step.looks) {
         const z = zh.looks[look.id];
         expect(z, `${step.stage}/${look.id}`).toBeDefined();
-        expect(z.todo.length, `${step.stage}/${look.id}`).toBe(look.todo.length);
+        expect(z.check, `${step.stage}/${look.id}`).toBeTruthy();
         expect(!!z.hint, `${step.stage}/${look.id}`).toBe(!!look.hint);
-        expect(!!z.check, `${step.stage}/${look.id}`).toBe(!!look.check);
-        // "Tap C" must name the same answer in both languages.
-        expect(/点 ([A-D])/.exec(z.check ?? '')?.[1], `${step.stage}/${look.id}`).toBe(/Tap ([A-D])/.exec(look.check ?? '')?.[1]);
       }
       expect(Object.keys(zh.looks).sort()).toEqual(step.looks.map((l) => l.id).sort());
     }
@@ -130,6 +130,9 @@ describe('Chinese coach words', () => {
       const words = moveWordsIn(move, 'zh');
       expect(words, move).not.toBe(move);
       expect(englishIn(words), move).toEqual([]);
+      // Said out loud there are no letters at all, in either language.
+      expect(chantOf([move], 'zh'), move).not.toMatch(/[A-Za-z]/);
+      expect(chantOf([move], 'en'), move).not.toMatch(/\b[A-Zd]\b|'/);
     }
   });
 
@@ -155,10 +158,10 @@ describe('Chinese coach words', () => {
     for (const lesson of MIRROR_LESSONS) for (const slide of lesson.slides) if (slide.scene) scenes.push(slide.scene);
     for (const step of FIX_STEPS) {
       scenes.push(step.goalScene);
-      for (const look of step.looks) if (look.scene) scenes.push(look.scene);
+      for (const look of step.looks) scenes.push(look.scene);
     }
     const groups = scenes.flatMap((s) => sceneMoves(s));
-    const texts = new Set([...scenes.map((s) => s.hold), ...groups.flatMap((g) => [g.label, g.hint, g.until])].filter((t): t is string => !!t));
+    const texts = new Set([...scenes.map((s) => s.hold), ...groups.flatMap((g) => [g.label, g.hint, g.until, g.never])].filter((t): t is string => !!t));
     expect([...texts].filter((text) => !hasPhrase(text))).toEqual([]);
     for (const text of texts) expect(englishIn(phrase(text, 'zh')), text).toEqual([]);
   });

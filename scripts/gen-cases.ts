@@ -2,13 +2,18 @@
 //
 // Each example is a real position from a real solve: the script scrambles a
 // cube, lets the solver work, and stops just before the kind of moment a
-// lesson wants to show ("a thin corner above its home that needs three Righty
-// Moves"). Run it again with `npm run gen:cases` after changing the solver.
+// lesson wants to show ("a thin corner in front, on the right, not lined up").
+// Someone copying an example onto a real cube sees only the steps it has, so
+// an example has every "turn until" step another cube might need.
+// Of the first few hundred that fit, it takes the one whose pictures show best what they are about.
+// Run it again with `npm run gen:cases` after changing the solver.
 
 import { writeFileSync } from 'node:fs';
-import { type Chunk, STAGES, levelOf, randomScramble, seededRandom, solve, stageIndex } from '../src/cube/solver';
-import { pieceIndex } from '../src/cube/pieces';
+import { ALG, type Chunk, STAGES, type StageId, levelOf, randomScramble, seededRandom, solve, stageIndex } from '../src/cube/solver';
+import { cellFromName, pieceIndex } from '../src/cube/pieces';
 import { CubeState } from '../src/cube/state';
+import type { ViewName } from '../src/view/mirror';
+import { shown } from './visible';
 
 interface Found {
   state: string;
@@ -20,123 +25,209 @@ interface Moment {
   chunks: Chunk[];
   i: number;
   state: CubeState;
-  level: number;
 }
 
 /** A test looks at one moment in a solve and says how many chunks to keep (0 = not this one). */
 type Test = (m: Moment) => number;
 
 const kind = (m: Moment, offset = 0): string => m.chunks[m.i + offset]?.kind ?? '';
-const moves = (m: Moment, offset = 0): string => m.chunks[m.i + offset]?.moves.join(' ') ?? '';
 const stage = (m: Moment, offset = 0) => m.chunks[m.i + offset]?.stage;
 const homeCount = (s: CubeState, names: string[]): number => names.filter((n) => s.isHome(pieceIndex(n))).length;
 const petals = (s: CubeState): number =>
   ['DF', 'DR', 'DB', 'DL'].filter((n) => s.pos(pieceIndex(n))[1] === 1 && s.stickerDir(pieceIndex(n), 'D')[1] === 1).length;
 
-/** How many chunks from here until (and including) the first one whose kind is in `ends`. */
-const through = (m: Moment, ends: string[], allowed: string[], limit = 8): number => {
-  for (let n = 0; n < limit; n++) {
-    const k = kind(m, n);
-    if (ends.includes(k)) return n + 1;
-    if (n > 0 && !allowed.includes(k)) return 0;
-  }
-  return 0;
+/** The next chunks belong to this stage and are of exactly these kinds. Returns how many, or 0. */
+const run = (m: Moment, at: StageId, ...kinds: string[]): number => (kinds.every((k, n) => kind(m, n) === k && stage(m, n) === at) ? kinds.length : 0);
+
+/** The same, with nothing left to do in this stage afterwards. */
+const all = (m: Moment, at: StageId, ...kinds: string[]): number => (stage(m, kinds.length) === at ? 0 : run(m, at, ...kinds));
+
+/** How many edges on top are as high as the tall center? */
+const flatEdges = (s: CubeState): number => TOP_EDGES.filter((cell) => s.colorAt(cellFromName(cell), [0, 1, 0]) === 'U').length;
+
+/** Has the top been turned until exactly these arms of the cross are smooth with their sides? */
+const smooth = (m: Moment, ...arms: string[]): boolean => {
+  const s = m.state.clone().apply(m.chunks[m.i].moves);
+  return TOP_EDGES.filter((cell) => s.isHome(s.cubieAt(cellFromName(cell)))).join() === arms.join();
 };
 
-/** Every remaining chunk of the stage that starts here. */
-const restOfStage = (m: Moment): number => {
-  let n = 0;
-  while (stage(m, n) === stage(m)) n++;
-  return n;
-};
+/** Does the stage start here? */
+const first = (m: Moment): boolean => stage(m, -1) !== stage(m);
 
+const repsOf = (m: Moment, offset: number): number => m.chunks[m.i + offset]?.reps ?? 0;
+
+const THIN_TILES = ['DF', 'DR', 'DB', 'DL'];
 const THIN_CORNERS = ['DFR', 'DFL', 'DBR', 'DBL'];
 const MID_EDGES = ['FR', 'FL', 'BR', 'BL'];
+const TOP_EDGES = ['UF', 'UR', 'UB', 'UL'];
 
 const TESTS: Record<string, Test> = {
-  // Step 1: the tower
-  towerLift: (m) => (kind(m) === 'lift' && moves(m) === 'R' && kind(m, -1) !== 'room' && petals(m.state) === 1 ? 1 : 0),
-  towerRoom: (m) => (kind(m) === 'room' && kind(m, 1) === 'lift' && moves(m, 1) === 'R' && petals(m.state) >= 1 ? 2 : 0),
-  towerFlip: (m) => (kind(m) === 'flip' && moves(m) === 'F2' && kind(m, -1) !== 'room' && petals(m.state) >= 1 ? 1 : 0),
-  towerTip: (m) => (kind(m) === 'tip' && moves(m) === 'F' && kind(m, -1) !== 'room' && kind(m, 1) === 'lift' && moves(m, 1) === 'R' ? 2 : 0),
-  // The same two with a tile in the way above, for someone copying them onto a real cube.
-  towerFlipRoom: (m) => (kind(m) === 'room' && kind(m, 1) === 'flip' && moves(m, 1) === 'F2' ? 2 : 0),
-  towerTipRoom: (m) => (kind(m) === 'room' && kind(m, 1) === 'tip' && moves(m, 1) === 'F' ? 2 : 0),
-  // Step 2: the thin cross
+  // Step 1: the tower. The tile's flat face looks at you; where is it?
+  towerRight: (m) => (petals(m.state) === 2 ? run(m, 'tower', 'room', 'lift-right') : 0),
+  towerLeft: (m) => (petals(m.state) === 2 ? run(m, 'tower', 'room', 'lift-left') : 0),
+  towerStanding: (m) => (petals(m.state) >= 1 ? run(m, 'tower', 'room', 'tip') : 0),
+  towerUnder: (m) => (petals(m.state) >= 1 ? run(m, 'tower', 'face-flat', 'room', 'flip') : 0),
+  // Step 2: the bottom cross, tile by tile, each with something to line up
   crossAll: (m) =>
-    kind(m) === 'match' && stage(m, -1) !== 'cross' && moves(m, 1) === 'F2' && restOfStage(m) >= 7 && homeCount(m.state, ['DF', 'DR', 'DB', 'DL']) === 0 ? restOfStage(m) : 0,
+    first(m) && homeCount(m.state, THIN_TILES) === 0 ? all(m, 'cross', 'match', 'drop', 'next', 'match', 'drop', 'next', 'match', 'drop', 'next', 'match', 'drop') : 0,
   // Step 3: thin corners
-  cornerOne: (m) => (kind(m) === 'insert' && m.chunks[m.i].reps === 1 && homeCount(m.state, THIN_CORNERS) === 0 ? 1 : 0),
-  cornerThree: (m) => (kind(m) === 'insert' && m.chunks[m.i].reps === 3 && homeCount(m.state, THIN_CORNERS) === 1 ? 1 : 0),
-  cornerFive: (m) => (kind(m) === 'insert' && m.chunks[m.i].reps === 5 && homeCount(m.state, THIN_CORNERS) <= 2 ? 1 : 0),
-  cornerPark: (m) => (kind(m) === 'park' && kind(m, -1) !== 'face' && kind(m, 1) === 'insert' && m.chunks[m.i + 1].reps === 1 && homeCount(m.state, THIN_CORNERS) === 1 ? 2 : 0),
-  cornerPop: (m) => (kind(m) === 'pop' && kind(m, -1) !== 'face-stuck' ? through(m, ['insert'], ['park']) : 0),
-  // Flat in the floor, but in another corner's spot: only the walls give it away.
-  cornerWrong: (m) => {
-    if (stage(m) !== 'corners' || kind(m) !== 'pop') return 0;
+  cornerRight: (m) => (homeCount(m.state, THIN_CORNERS) === 1 ? run(m, 'corners', 'face', 'match', 'right') : 0),
+  cornerLeft: (m) => (homeCount(m.state, THIN_CORNERS) === 1 ? run(m, 'corners', 'face', 'match', 'left') : 0),
+  cornerFlat: (m) => (homeCount(m.state, THIN_CORNERS) === 1 ? run(m, 'corners', 'face-flat', 'spot', 'stand') : 0),
+  // Flat in the bottom, but in another corner's spot: only the bumps give it away.
+  cornerStuck: (m) => {
+    if (homeCount(m.state, THIN_CORNERS) < 1 || !run(m, 'corners', 'face-stuck', 'pop')) return 0;
     const c = pieceIndex(m.chunks[m.i].pieces![0]);
-    return m.state.stickerDir(c, 'D')[1] === -1 ? 1 : 0;
+    return m.state.stickerDir(c, 'D')[1] === -1 ? 2 : 0;
   },
   // Step 4: the middle layer
-  middleRight: (m) => (kind(m) === 'right' && kind(m, -1) !== 'align' && homeCount(m.state, MID_EDGES) === 0 ? 1 : 0),
-  middleLeft: (m) => (kind(m) === 'left' && kind(m, -1) !== 'align' && homeCount(m.state, MID_EDGES) === 1 ? 1 : 0),
-  middleAlign: (m) => (kind(m) === 'align' && kind(m, -1) !== 'face' && kind(m, 1) === 'right' && homeCount(m.state, MID_EDGES) === 1 ? 2 : 0),
-  middlePop: (m) => (kind(m) === 'pop' && kind(m, -1) !== 'face-stuck' ? through(m, ['right', 'left'], ['face', 'align']) : 0),
-  // Step 5: roof cross
-  roofDot: (m) => (kind(m) === 'dot' ? restOfStage(m) : 0),
-  roofBend: (m) => (kind(m) === 'bend' && stage(m, -1) !== 'topcross' ? 1 : 0),
-  roofLine: (m) => (kind(m) === 'line' && stage(m, -1) !== 'topcross' ? 1 : 0),
-  // Step 6: roof edges
-  edgesCount: (m) => (kind(m) === 'count' && stage(m, -1) !== 'topedges' && kind(m, 1) === 'swap' ? 1 : 0),
-  edgesSwap: (m) => (kind(m) === 'swap' && kind(m, -1) !== 'face' && stage(m, -1) !== 'topedges' && kind(m, 1) === 'count' ? 2 : 0),
-  edgesAcross: (m) => (kind(m) === 'swap-any' && stage(m, -1) !== 'topedges' ? restOfStage(m) : 0),
-  // Step 7: roof corners
-  cornersOnce: (m) => (kind(m) === 'cycle' && stage(m, -1) !== 'topcorners' && stage(m, 1) !== 'topcorners' ? 1 : 0),
-  cornersTwice: (m) => (kind(m) === 'cycle' && stage(m, -1) !== 'topcorners' && kind(m, 1) === 'cycle' ? 2 : 0),
-  cornersNone: (m) => (kind(m) === 'cycle-any' && kind(m, 1) === 'face' ? restOfStage(m) : 0),
-  // Step 8: final twists
-  twistTwo: (m) => {
-    if (stage(m) !== 'twist' || stage(m, -1) === 'twist' || kind(m) !== 'twist') return 0;
-    const n = restOfStage(m);
-    const twists = m.chunks.slice(m.i, m.i + n).filter((c) => c.kind === 'twist');
-    return twists.length === 2 && twists[0].reps === 2 && twists[1].reps === 4 ? n : 0;
-  },
-  twistThree: (m) => {
-    if (stage(m) !== 'twist' || stage(m, -1) === 'twist' || kind(m) !== 'twist') return 0;
-    const n = restOfStage(m);
-    return m.chunks.slice(m.i, m.i + n).filter((c) => c.kind === 'twist').length === 3 ? n : 0;
-  },
+  edgeRight: (m) => (homeCount(m.state, MID_EDGES) === 1 ? run(m, 'middle', 'face', 'match', 'right') : 0),
+  edgeLeft: (m) => (homeCount(m.state, MID_EDGES) === 1 ? run(m, 'middle', 'face', 'match', 'left') : 0),
+  // "No, but the middle has a bump": in the picture, every edge on top really is as high as the tall center.
+  edgeStuck: (m) => (homeCount(m.state, MID_EDGES) >= 1 && flatEdges(m.state) === 4 ? run(m, 'middle', 'face-stuck', 'pop') : 0),
+  // Step 5: the top cross
+  topDot: (m) => all(m, 'topcross', 'dot', 'turn', 'bend', 'line'),
+  topL: (m) => (first(m) ? all(m, 'topcross', 'turn', 'bend', 'line') : 0),
+  topLine: (m) => (first(m) ? all(m, 'topcross', 'turn', 'line') : 0),
+  // Step 6: match the cross
+  armsNext: (m) => (first(m) && smooth(m, 'UF', 'UR') ? all(m, 'topedges', 'count', 'face', 'swap', 'count') : 0),
+  armsAcross: (m) => (first(m) && smooth(m, 'UR', 'UL') ? all(m, 'topedges', 'count', 'swap-any', 'count', 'face', 'swap', 'count') : 0),
+  // Step 7: flat corners. One that needs two goes and one that needs four.
+  twistTwo: (m) => (first(m) && repsOf(m, 1) === 2 && repsOf(m, 3) === 4 ? all(m, 'twist', 'next', 'twist', 'next', 'twist', 'finish') : 0),
+  // Step 8: last corners
+  lastOnce: (m) => (first(m) ? all(m, 'topcorners', 'face', 'cycle') : 0),
+  lastTwice: (m) => (first(m) ? all(m, 'topcorners', 'face', 'cycle', 'cycle') : 0),
+  lastNone: (m) => all(m, 'topcorners', 'cycle-any', 'face', 'cycle'),
 };
 
-const found: Record<string, Found> = {};
-const wanted = new Set(Object.keys(TESTS));
+/**
+ * What must be easy to see: after so many parts, from this side, whatever sits in these places.
+ * "@2" is the piece that part 2 is about, wherever it is. That part goes and fetches it, so it is
+ * enough when it can be found: a third of it says as much as half of a piece to look at closely.
+ */
+type Look = [after: number, view: ViewName, ...cells: string[]];
+const FOUND = 1.6;
 
-for (let seed = 1; seed < 20000 && wanted.size; seed++) {
+/** The pictures and pages each example is used for (fix.ts and lessons.ts). */
+const LOOKS: Record<string, Look[]> = {
+  towerRight: [[0, 'home', 'FR'], [1, 'home', 'FR'], [2, 'home', 'UR']],
+  towerLeft: [[0, 'left', 'FL'], [1, 'left', 'FL'], [2, 'left', 'UL']],
+  towerStanding: [[1, 'home', 'UF'], [2, 'home', 'FR']],
+  towerUnder: [[0, 'below', '@0'], [2, 'below', 'DF'], [3, 'home', 'UF']],
+  crossAll: [[0, 'front', 'UF'], [1, 'front', 'UF', 'F'], [2, 'front', '@2'], [3, 'front', 'UF'], [4, 'front', 'UF', 'F']],
+  cornerRight: [[0, 'home', '@0'], [1, 'home', 'UFR'], [2, 'home', 'UFR', 'F'], [3, 'home', 'DFR']],
+  cornerLeft: [[0, 'left', '@0'], [1, 'left', 'UFL'], [2, 'left', 'UFL', 'F'], [3, 'left', 'DFL']],
+  cornerFlat: [[0, 'home', '@0'], [2, 'home', 'UFR'], [3, 'home', 'UFR']],
+  cornerStuck: [[0, 'home', '@0'], [1, 'home', 'DFR'], [2, 'home', 'UFR']],
+  edgeRight: [[0, 'home', '@0'], [1, 'home', 'UF'], [2, 'home', 'UF', 'F', 'R'], [3, 'left', 'FL']],
+  edgeLeft: [[0, 'left', '@0'], [1, 'left', 'UF'], [2, 'left', 'UF', 'F', 'L'], [3, 'home', 'FR']],
+  edgeStuck: [[0, 'home', '@0'], [1, 'home', 'FR'], [2, 'home', 'UF']],
+  topDot: [[0, 'top', 'U'], [2, 'top', 'UB', 'UL']],
+  topL: [[1, 'top', 'UB', 'UL'], [2, 'top', 'UL', 'UR']],
+  topLine: [[1, 'top', 'UL', 'UR']],
+  armsNext: [[1, 'top', 'UF', 'UR'], [2, 'home', 'UR']],
+  armsAcross: [[1, 'top', 'UR', 'UL']],
+  twistTwo: [[0, 'home', 'UFR'], [2, 'home', 'UFR'], [5, 'home', 'UFR', 'UFL']],
+  lastOnce: [[1, 'home', 'UFR']],
+  lastTwice: [[1, 'home', 'UFR']],
+  lastNone: [[1, 'home', 'UFR']],
+};
+
+/** 0 to 1: how well an example shows what it is about. The worst picture counts most. */
+function clearness(looks: Look[], start: CubeState, parts: Chunk[]): number {
+  const shares = looks.flatMap(([after, view, ...cells]) => {
+    const s = start.clone();
+    for (const part of parts.slice(0, after)) s.apply(part.moves);
+    return cells.map((cell) =>
+      cell.startsWith('@')
+        ? Math.min(1, FOUND * shown(s, pieceIndex(parts[Number(cell.slice(1))].pieces![0]), view))
+        : shown(s, s.cubieAt(cellFromName(cell)), view),
+    );
+  });
+  return Math.min(...shares) + shares.reduce((sum, n) => sum + n, 0) / shares.length / 10;
+}
+
+const found: Record<string, Found> = {};
+const best: Record<string, number> = {};
+const tried: Record<string, number> = {};
+const ENOUGH = 400;
+
+for (let seed = 1; seed < 6000; seed++) {
   const state = CubeState.from(randomScramble(seededRandom(seed)));
   const chunks = solve(state);
   for (let i = 0; i < chunks.length; i++) {
-    const moment: Moment = { chunks, i, state, level: levelOf(state) };
-    for (const name of [...wanted]) {
-      const n = TESTS[name](moment);
-      if (n > 0) {
-        const parts = chunks.slice(i, i + n);
-        found[name] = {
-          state: state.serialize(),
-          parts: parts.map((c) => ({ title: c.title, text: c.text, moves: c.moves.join(' ') })),
-          pieces: [...new Set(parts.flatMap((c) => c.pieces ?? []))],
-        };
-        wanted.delete(name);
-      }
+    for (const [name, test] of Object.entries(TESTS)) {
+      if (tried[name] >= ENOUGH) continue;
+      const n = test({ chunks, i, state });
+      if (n === 0) continue;
+      tried[name] = (tried[name] ?? 0) + 1;
+      const parts = chunks.slice(i, i + n);
+      const score = clearness(LOOKS[name], state, parts);
+      if (score <= (best[name] ?? -1)) continue;
+      best[name] = score;
+      found[name] = {
+        state: state.serialize(),
+        parts: parts.map((c) => ({ title: c.title, text: c.text, moves: c.moves.join(' ') })),
+        pieces: [...new Set(parts.flatMap((c) => c.pieces ?? []))],
+      };
     }
     state.apply(chunks[i].moves);
   }
 }
 
-if (wanted.size) throw new Error(`No example found for: ${[...wanted].join(', ')}`);
+const missing = Object.keys(TESTS).filter((name) => !found[name]);
+if (missing.length) throw new Error(`No example found for: ${missing.join(', ')}`);
 
-// One cube followed through the whole method, for "where are we?" pictures.
+/**
+ * What the solver never does: guess wrong. An edge that belongs on the other side was sent `wrong`, and a finger
+ * feels a bump. The same moves the other way round, done twice, take it out and then home. No lining up in between.
+ */
+function sentWrong(wrong: 'right' | 'left'): Found {
+  const [there, back] = wrong === 'right' ? [ALG.goRight, ALG.goLeft] : [ALG.goLeft, ALG.goRight];
+  const [view, cell]: [ViewName, string] = wrong === 'right' ? ['left', 'FL'] : ['home', 'FR'];
+  let clearest: Found | null = null;
+  let most = 0;
+  for (let seed = 1; seed < 1000; seed++) {
+    const state = CubeState.from(randomScramble(seededRandom(seed)));
+    for (const chunk of solve(state)) {
+      if (chunk.stage === 'middle' && chunk.kind === (wrong === 'right' ? 'left' : 'right') && homeCount(state, MID_EDGES) === 1) {
+        const start = state.clone().apply(there);
+        if (homeCount(start, MID_EDGES) === 1 && start.clone().apply(back).apply(back).isHome(pieceIndex(chunk.pieces![0]))) {
+          const share = shown(start, start.cubieAt(cellFromName(cell)), view);
+          if (share <= most) continue;
+          most = share;
+          clearest = {
+            state: start.serialize(),
+            parts: [
+              { title: 'Pop it out', text: 'Your edge comes out on top.', moves: back },
+              { title: wrong === 'right' ? 'Send it left' : 'Send it right', text: 'And in again, on the other side.', moves: back },
+            ],
+            pieces: chunk.pieces!,
+          };
+        }
+      }
+      state.apply(chunk.moves);
+    }
+  }
+  if (!clearest) throw new Error(`No example of an edge sent ${wrong} by mistake`);
+  return clearest;
+}
+found.edgeSentRight = sentWrong('right');
+found.edgeSentLeft = sentWrong('left');
+
+// One cube followed through the whole method, for the pictures of every goal.
+const GOALS: Look[] = [
+  [1, 'top', ...TOP_EDGES],
+  [2, 'below', ...THIN_TILES],
+  [3, 'below', ...THIN_CORNERS],
+  [4, 'low', 'FR', 'FL', 'BR'],
+  [5, 'top', ...TOP_EDGES],
+  [6, 'top', ...TOP_EDGES],
+  [7, 'home', 'UFR', 'UFL'],
+];
 let story: { scramble: string; states: string[] } | null = null;
-for (let seed = 100; seed < 5000 && !story; seed++) {
+let clearest = 0;
+for (let seed = 100; seed < 4000; seed++) {
   const scramble = randomScramble(seededRandom(seed));
   const state = CubeState.from(scramble);
   const chunks = solve(state);
@@ -153,11 +244,20 @@ for (let seed = 100; seed < 5000 && !story; seed++) {
     state.apply(chunk.moves);
   }
   states.push(state.serialize());
-  if (states.length === 9 && states.every((s, n) => levelOf(CubeState.parse(s)) === n)) story = { scramble: scramble.join(' '), states };
+  if (states.length !== 9 || !states.every((s, n) => levelOf(CubeState.parse(s)) === n)) continue;
+  const shares = GOALS.flatMap(([n, view, ...cells]) => {
+    const s = CubeState.parse(states[n]);
+    return cells.map((cell) => shown(s, s.cubieAt(cellFromName(cell)), view));
+  });
+  const score = Math.min(...shares) + shares.reduce((sum, n) => sum + n, 0) / shares.length / 10;
+  if (score > clearest) {
+    clearest = score;
+    story = { scramble: scramble.join(' '), states };
+  }
 }
 if (!story) throw new Error('No story cube found');
 
-const order = Object.keys(TESTS);
+const order = Object.keys(found);
 const body = order.map((name) => `  ${name}: ${JSON.stringify(found[name])},`).join('\n');
 writeFileSync(
   new URL('../src/courses/mirror/cases.ts', import.meta.url),
@@ -181,4 +281,5 @@ export const STORY = ${JSON.stringify(story, null, 2)};
 `,
 );
 console.log(`Wrote ${order.length} examples and the story cube.`);
-for (const name of order) console.log(name.padEnd(14), found[name].parts.map((p) => p.moves).join(' | '));
+for (const name of order) console.log(name.padEnd(14), `${Math.round((best[name] ?? 0) * 100)}`.padStart(4), found[name].parts.map((p) => p.moves).join(' | '));
+console.log('story'.padEnd(14), `${Math.round(clearest * 100)}`.padStart(4));

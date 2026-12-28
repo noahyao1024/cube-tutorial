@@ -27,6 +27,19 @@ export function layerRange(axis: number, layer: number): [number, number] {
 /** The farthest any piece can reach from the center, however the cube is scrambled. */
 export const REACH = Math.hypot(HALF + THICKNESS.U, HALF + THICKNESS.R, HALF + THICKNESS.F);
 
+export type ViewName = 'home' | 'left' | 'top' | 'low' | 'below' | 'front' | 'side';
+
+/** Camera angles: [turn around the cube, tilt down from straight above], in degrees. */
+export const VIEWS: Record<ViewName, [number, number]> = {
+  home: [33, 62],
+  left: [-33, 62],
+  top: [24, 30],
+  low: [33, 104],
+  below: [33, 126],
+  front: [14, 74],
+  side: [58, 66],
+};
+
 export type Skin = 'gold' | 'silver' | 'xray';
 
 /**

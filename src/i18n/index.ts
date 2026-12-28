@@ -4,10 +4,11 @@
 
 import type { StageId } from '../cube/solver';
 import { STAGE_NAMES } from '../cube/solver';
-import { moveWords } from '../cube/words';
+import { chantWord, moveWords } from '../cube/words';
+import type { Face } from '../cube/state';
 import type { Lang } from '../lib/lang';
 import { settings, useStore } from '../lib/store';
-import { FACE_WORDS_ZH, MOVE_WORDS_ZH, PHRASES_ZH } from './zh';
+import { CHANT_ZH, MOVE_WORDS_ZH, PHRASES_ZH, SIDE_WORDS_ZH } from './zh';
 
 export type { Lang };
 
@@ -37,10 +38,21 @@ export const hasPhrase = (text: string): boolean => phrase(text, 'zh') !== text;
 
 export const stageName = (stage: StageId, lang: Lang): string => phrase(STAGE_NAMES[stage], lang);
 
-/** Plain words for a move, such as "Right side up". */
+const SIDES_EN: Record<Face, string> = { U: 'Top', D: 'Bottom', L: 'Left', R: 'Right', F: 'Front', B: 'Back' };
+const SIDES_ZH: Record<Face, string> = { U: '上', D: '下', L: '左', R: '右', F: '前', B: '后' };
+const LETTERS: Record<Face, string> = { U: 'U', D: 'D', L: 'L', R: 'R', F: 'F', B: 'B' };
+
+/** Names for the six sides: words, or the letters cubers use. */
+export const sideNames = (kind: 'words' | 'letters', lang: Lang): Record<Face, string> => (kind === 'letters' ? LETTERS : lang === 'zh' ? SIDES_ZH : SIDES_EN);
+
+/** Plain words for a move, such as "Right side goes up". */
 export function moveWordsIn(move: string, lang: Lang): string {
   if (lang !== 'zh') return moveWords(move);
   if (MOVE_WORDS_ZH[move]) return MOVE_WORDS_ZH[move];
-  if (move.includes('2') && FACE_WORDS_ZH[move[0]]) return `${FACE_WORDS_ZH[move[0]]}转两下`;
+  if (move.includes('2') && SIDE_WORDS_ZH[move[0]]) return `${SIDE_WORDS_ZH[move[0]]}转两下`;
   return move;
 }
+
+/** A trick as something to say out loud: "up, left, down, right" or “上，左，下，右”. */
+export const chantOf = (moves: readonly string[], lang: Lang): string =>
+  lang === 'zh' ? moves.map((m) => CHANT_ZH[m] ?? moveWordsIn(m, 'zh')).join('，') : moves.map(chantWord).join(', ');

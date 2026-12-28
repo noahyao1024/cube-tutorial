@@ -1,74 +1,84 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { FIX_READY_SCENE, FIX_SOLVED_SCENE, FIX_STEPS, type FixLook } from '../courses/mirror/fix';
-import { mirrorLesson, fixSteps } from '../courses/mirror/localize';
-import { useLang, useT } from '../i18n';
+import { useEffect, useRef, useState } from 'react';
+import { FIX_READY_SCENE, FIX_SOLVED_SCENE, FIX_STEPS, GOAL, firstAnswers, nextAnswers } from '../courses/mirror/fix';
+import { fixSteps, mirrorLesson } from '../courses/mirror/localize';
 import type { Scene } from '../courses/types';
+import { useLang, useT } from '../i18n';
 import { chime, wake } from '../lib/sound';
+import { hush, speak } from '../lib/speech';
 import { fixAt, fixProgress, reducedMotion, settings, useStore } from '../lib/store';
 import { href } from '../router';
-import type { Stage } from '../view/Stage';
-import { Confetti, LevelFigure, Note, StepCube, cx } from '../ui/bits';
+import { type Answer, Answers, AskDeck, CheckDeck, useInView } from '../ui/ask';
+import { Confetti, Note, SmoothFigure, StepCube, cx } from '../ui/bits';
+import { CopyDeck, checkMyCube } from '../ui/copy';
 import { CubeStage } from '../ui/CubeStage';
-import { CopyDeck } from '../ui/copy';
 import { DemoDeck } from '../ui/decks';
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, EyeIcon, HandIcon, RestartIcon, StarIcon } from '../ui/icons';
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, EyeIcon, SearchIcon, StarIcon } from '../ui/icons';
 import { Rich } from '../ui/rich';
+import { SayButton } from '../ui/voice';
+import type { Stage } from '../view/Stage';
 
 /** Step number of the "solved" screen, after the eight steps. */
 const SOLVED = FIX_STEPS.length + 1;
 
-const smooth = (): ScrollBehavior => (reducedMotion() ? 'auto' : 'smooth');
+/** What to do before the first step, right under the cube. */
+function ReadyDeck({ go }: { go: (step: number) => void }) {
+  const t = useT();
+  const root = useRef<HTMLDivElement>(null);
+  useInView(root, 0);
+  const text = t(
+    'Find the **tall center** on your cube. It sticks out the most. Hold it on top, all the time.',
+    '在你的魔方上找到**最高的中心块**，就是凸出来最多的那个。从头到尾都让它朝上。',
+  );
+  return (
+    <div className="deck ask" ref={root}>
+      <div className="ask-head">
+        <p className="ask-question">
+          <Rich text={text} />
+        </p>
+        <SayButton text={text} />
+      </div>
+      <div className="copy-actions">
+        <button type="button" className="btn" onClick={() => checkMyCube()}>
+          <SearchIcon /> {t('Some steps are done already', '我已经做好几步了')}
+        </button>
+        <button type="button" className="btn btn-gold btn-big copy-main" onClick={() => go(1)}>
+          {t('Start!', '开始！')} <ArrowRightIcon />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function Ready({ go }: { go: (step: number) => void }) {
   const lang = useLang();
   const t = useT();
-  const zh = lang === 'zh';
-  const meet = mirrorLesson('meet', lang)?.title;
-  const turns = mirrorLesson('turns', lang)?.title;
   return (
     <>
       <p className="eyebrow">{t('Fix my cube', '还原我的魔方')}</p>
       <h1>{t('Fix your mixed-up cube', '把打乱的魔方还原')}</h1>
-      <p>{t('Keep your own mirror cube in your hands. We fix it together, one step at a time.', '把你自己的镜面魔方拿在手里。我们一起，一步一步把它还原。')}</p>
-      {zh ? (
-        <ol className="fix-how">
-          <li>
-            <b>找到“屋顶”。</b>找那个<b>厚中心块</b>：凸出来最多的那个中心块。这里它在发光。
-          </li>
-          <li>
-            <b>让它朝上。</b>从头到尾都让屋顶朝上。
-          </li>
-          <li>
-            <b>看一看，点一点，跟着做。</b>每一步，先点一下你的魔方是什么样子。然后跟着转，一次转一下。
-          </li>
-        </ol>
-      ) : (
-        <ol className="fix-how">
-          <li>
-            <b>Find the roof.</b> Look for the <b>thick center</b>: the center piece that sticks up the most. It is glowing here.
-          </li>
-          <li>
-            <b>Hold it on top.</b> Keep the roof on top the whole time.
-          </li>
-          <li>
-            <b>Look, tap, copy.</b> At every step, tap what your cube looks like. Then copy the moves, one at a time.
-          </li>
-        </ol>
-      )}
-      <button type="button" className="btn btn-gold btn-big fix-go" onClick={() => go(1)}>
-        {t('It is all mixed up. Start!', '它全乱了。开始！')} <ArrowRightIcon />
-      </button>
+      <p>{t('Take your own mirror cube in your hands. We fix it together, one small thing at a time.', '把你自己的镜面魔方拿在手里。我们一起还原它，一次只做一件小事。')}</p>
+      <ol className="fix-how">
+        <li>
+          <b>{t('Look.', '看一看。')}</b> {t('What does your cube look like?', '你的魔方是什么样子？')}
+        </li>
+        <li>
+          <b>{t('Tap.', '点一点。')}</b> {t('Tap the picture that looks like it.', '点一下和它一样的图片。')}
+        </li>
+        <li>
+          <b>{t('Copy.', '跟着做。')}</b> {t('The cube on the screen turns. Do the same with yours, then press Done.', '屏幕上的魔方会转。你也照着转，然后按“做好了”。')}
+        </li>
+      </ol>
+      <p>{t('You can stop any time. This page remembers where you are.', '随时可以休息。这个页面会记住你做到哪里。')}</p>
       <Note>
-        {t('New to the mirror cube? Do the two short warm-up lessons first: ', '第一次玩镜面魔方？先上两节很短的热身课：')}
-        <a href={href.lesson('meet')}>{meet}</a>
+        {t('First time with a mirror cube? Do these two short lessons first: ', '第一次玩镜面魔方？先上这两节很短的课：')}
+        <a href={href.lesson('meet')}>{mirrorLesson('meet', lang)?.title}</a>
         {t(' and ', '和')}
-        <a href={href.lesson('turns')}>{turns}</a>
+        <a href={href.lesson('turns')}>{mirrorLesson('turns', lang)?.title}</a>
         {t('.', '。')}
       </Note>
       <div className="fix-jump">
         <p>
-          <b>{t('Did some steps already?', '已经做好几步了？')}</b>
-          {t(' Tap the step to work on next.', '点一下接下来要做的那一步。')}
+          <b>{t('The eight steps', '八个步骤')}</b>
         </p>
         <ol>
           {fixSteps(lang).map((s, i) => (
@@ -117,114 +127,106 @@ export function FixPage() {
   const place = useStore(fixProgress);
   /** Counts the answers tapped, so the same answer twice (the next tile, the next corner) starts its example again. */
   const [taps, setTaps] = useState(0);
-  const [lost, setLost] = useState(false);
+  /** The step "Check my cube" has just found. */
+  const [found, setFound] = useState(0);
   const [burst, setBurst] = useState(0);
-  const page = useRef<HTMLElement>(null);
   const at = Math.max(0, Math.min(SOLVED, Math.round(place.step) || 0));
   const fix = at >= 1 && at <= steps.length ? steps[at - 1] : null;
-  const look = fix?.looks.find((l) => l.id === place.look) ?? null;
-  const copying = place.own && !!look?.scene;
-  const scene: Scene = at === 0 ? FIX_READY_SCENE : !fix ? FIX_SOLVED_SCENE : (look?.scene ?? fix.goalScene);
-  const letterOf = (l: FixLook) => 'ABCD'[fix?.looks.indexOf(l) ?? 0];
-  const nextStep = at === steps.length ? t('Solved it!', '还原了！') : t('Goal reached! Next step', '目标达成！下一步');
+  const checking = place.check !== null;
+  const asked = place.check ?? 0;
+  const look = checking ? null : (fix?.looks.find((l) => l.id === place.look) ?? null);
+  const goalOf = (step: number): Scene => (step === 0 ? FIX_READY_SCENE : (steps[step - 1]?.goalScene ?? FIX_SOLVED_SCENE));
+  const scene = look?.scene ?? goalOf(checking ? asked || at : at);
 
   // Each picture sets the cube up the way it wants it.
   useEffect(() => {
     if (!stage) return;
     if (scene.xray !== undefined) settings.set({ xray: scene.xray });
-    stage.setLabels(!!scene.labels);
+    stage.setLabels(null);
     stage.setOrbit(scene.orbit ?? 'guided');
-    stage.setView(scene.view ?? 'home');
+    // Back on the last card of an example, after a break: the camera belongs where the example ends.
+    stage.setView((place.copy?.kind === 'done' && scene.end) || scene.view || 'home');
     stage.setAutoRotate(!!scene.spin && !reducedMotion());
+    // Only when the picture changes. While copying, the panel moves the camera itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, scene]);
 
   useEffect(() => {
     if (burst) stage?.celebrate();
   }, [burst, stage]);
 
-  // A new step starts at the top of the page. On a phone that leaves the question below the fold,
-  // so there it starts at the cube: the goal, the question and the first answers show together.
+  // A new step starts at the top of the page. On a phone the panel under the cube then brings itself into view.
   useEffect(() => {
-    if (copying) return; // the copy panel brings itself into view
-    const id = requestAnimationFrame(() => {
-      const ask = page.current?.querySelector('.fix-ask');
-      const board = page.current?.querySelector('.stage');
-      const low = !!ask && ask.getBoundingClientRect().bottom + window.scrollY > window.innerHeight;
-      window.scrollTo({ top: low && board ? board.getBoundingClientRect().top + window.scrollY - 8 : 0, behavior: smooth() });
-    });
-    return () => cancelAnimationFrame(id);
+    if (!look) window.scrollTo({ top: 0, behavior: 'auto' });
     // Only when the step changes, not when copying starts or stops.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
 
-  const go = (to: number) => {
+  const go = (to: number, byCheck = false) => {
     wake();
+    hush();
     const next = Math.max(0, Math.min(SOLVED, to));
     if (next === SOLVED && at !== SOLVED) {
       chime();
       setBurst((n) => n + 1);
     }
     fixAt(next);
-    setLost(false);
+    setFound(byCheck ? next : 0);
+    const step = steps[next - 1];
+    if (step) speak(step.ask, lang);
   };
 
-  const choose = (l: FixLook) => {
+  /** Open an example of this step, or go on when the goal is reached. */
+  const pick = (id: string) => {
+    if (id === GOAL) return go(at + 1);
     wake();
+    setFound(0);
     setTaps((n) => n + 1);
-    fixProgress.set({ look: l.id, copy: null });
-    // On a phone the cube sits above the notebook: bring the example into view.
-    const board = page.current?.querySelector('.stage');
-    if (l.scene && !copying && board && board.getBoundingClientRect().top < 0) board.scrollIntoView({ behavior: smooth(), block: 'start' });
+    fixProgress.set({ look: id, own: true, copy: null, check: null });
   };
 
-  // After copying an example: what does the cube look like now? The answers are right there on the card.
-  const after = (back: ReactNode) => {
-    if (!fix || !look) return null;
-    const { then, redo } = look;
-    const next = fix.looks.filter((l) => (then ? then.includes(l.id) : !l.done));
-    const sure = then?.length === 1; // nothing to choose
-    return (
-      <>
-        {next.length > 0 && !sure && (
-          <div className="copy-looks" role="group" aria-label={t('What your cube looks like', '你的魔方是什么样子')}>
-            {next.map((l) => (
-              <button key={l.id} type="button" className="quiz-option copy-look" onClick={() => choose(l)}>
-                <span className="quiz-letter">{letterOf(l)}</span> {l.label}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="copy-actions copy-actions-one">
-          {back}
-          {sure && (
-            <button type="button" className="btn btn-gold btn-big copy-main" onClick={() => choose(next[0])}>
-              {t('Go on', '继续')} <ArrowRightIcon />
-            </button>
-          )}
-          {redo && (
-            <button type="button" className="btn" onClick={() => go(redo)}>
-              {t(`Go to step ${redo}`, `去第 ${redo} 步`)}
-            </button>
-          )}
-          {!then?.length && (
-            <button type="button" className="btn btn-gold btn-big copy-main" onClick={() => go(at + 1)}>
-              {at === steps.length ? nextStep : t('Goal reached!', '目标达成！')} <ArrowRightIcon />
-            </button>
-          )}
-        </div>
-      </>
+  /** Back to the question of this step. */
+  const ask = () => {
+    wake();
+    hush();
+    fixProgress.set({ look: null, copy: null, check: null });
+  };
+
+  const answersOf = (ids: string[]): Answer[] =>
+    fix
+      ? ids.map((id) => {
+          const l = fix.looks.find((x) => x.id === id);
+          return l ? { id, label: l.label, hint: l.hint, scene: l.scene } : { id: GOAL, label: fix.yes, scene: fix.goalScene, goal: true };
+        })
+      : [];
+
+  // After copying an example: the answers to what the last card asks. With only one, there is nothing to ask.
+  const next = fix && look ? nextAnswers(fix, look) : [];
+  const after =
+    next.length === 1 ? (
+      <div className="copy-actions">
+        <button type="button" className="btn btn-gold btn-big copy-main" onClick={() => pick(next[0])}>
+          {next[0] !== GOAL ? t('Go on', '继续') : at === steps.length ? t('Solved!', '还原了！') : t('Next step', '下一步')} <ArrowRightIcon />
+        </button>
+      </div>
+    ) : (
+      <Answers stage={stage} answers={answersOf(next)} onPick={pick} />
     );
-  };
 
-  const sheet =
-    at === 0
-      ? t('Fix my cube · get ready', '还原我的魔方 · 准备')
+  const sheet = checking
+    ? asked
+      ? t(`Is step ${asked} done?`, `第 ${asked} 步做好了吗？`)
+      : t('Check my cube', '检查我的魔方')
+    : at === 0
+      ? t('The tall center is pink here', '粉色的是最高的中心块')
       : !fix
-        ? t('Fix my cube · solved', '还原我的魔方 · 还原了')
-        : t(`Step ${at} · ${look?.scene ? look.label : 'the goal'}`, `第 ${at} 步 · ${look?.scene ? look.label : '目标'}`);
+        ? t('Solved', '还原了')
+        : look
+          ? t(`Step ${at} · example`, `第 ${at} 步 · 例子`)
+          : t(`Step ${at} · the goal`, `第 ${at} 步 · 目标`);
 
   return (
-    <main className="page lesson fix" ref={page}>
+    <main className="page lesson fix">
       <nav className="lesson-bar" aria-label={t('Fix my cube', '还原我的魔方')}>
         <a className="back" href={href.course}>
           <ArrowLeftIcon /> {t('All lessons', '全部课程')}
@@ -242,113 +244,116 @@ export function FixPage() {
 
       <div className="lesson-grid">
         <CubeStage stage={stage} onReady={setStage} sheet={sheet} homeView={scene.view ?? 'home'}>
-          {copying ? (
+          {checking ? (
+            <>
+              <CheckDeck
+                steps={steps}
+                asked={asked}
+                onAsk={(check) => {
+                  fixProgress.set({ check });
+                  speak(steps[check - 1].test, lang);
+                }}
+                onGo={(step) => go(step, true)}
+                onClose={() => {
+                  hush();
+                  fixProgress.set({ check: null });
+                }}
+              />
+              <DemoDeck key={`check-${asked}`} stage={stage} scene={scene} />
+            </>
+          ) : at === 0 ? (
+            <>
+              <ReadyDeck go={go} />
+              <DemoDeck key="ready" stage={stage} scene={scene} />
+            </>
+          ) : look && place.own ? (
             <CopyDeck
               key={`copy-${at}-${look.id}-${taps}`}
               stage={stage}
-              scene={scene}
+              scene={look.scene}
               from={place.copy}
               onStep={(copy) => fixProgress.set({ copy })}
+              watch
               onExit={() => fixProgress.set({ own: false, copy: null })}
               finish={look.check}
-              after={after}
+              guide={{
+                after,
+                intro: at === 1 ? t('Your cube looks different from this one? That is fine. Just watch the pink piece.', '你的魔方和这个不一样？没关系，只看粉色的那一块就好。') : undefined,
+                onLook: pick,
+                onAgain: ask,
+              }}
             />
-          ) : (
+          ) : look ? (
             <DemoDeck
-              key={`${at}-${look?.id ?? 'goal'}-${taps}`}
+              key={`watch-${at}-${look.id}-${taps}`}
               stage={stage}
-              scene={scene}
+              scene={look.scene}
               onCopy={() => {
                 wake();
                 fixProgress.set({ own: true, copy: null });
               }}
-            />
+            >
+              <button type="button" className="link" onClick={ask}>
+                {t('Back to the question', '回到问题')}
+              </button>
+            </DemoDeck>
+          ) : (
+            <>
+              {fix && (
+                <AskDeck
+                  stage={stage}
+                  step={fix}
+                  answers={answersOf(firstAnswers(fix))}
+                  found={found === at ? t(`Found it! Go on with step ${at}: ${fix.title}.`, `找到了！接着做第 ${at} 步：${fix.title}。`) : undefined}
+                  onPick={pick}
+                  onCheck={() => checkMyCube()}
+                />
+              )}
+              <DemoDeck key={`goal-${at}`} stage={stage} scene={scene} />
+            </>
           )}
         </CubeStage>
 
         <article className="notebook">
-          {at === 0 && <Ready go={go} />}
-          {at === SOLVED && <Solved go={go} />}
-          {fix && (
+          {at === 0 && !checking && <Ready go={go} />}
+          {at === SOLVED && !checking && <Solved go={go} />}
+          {checking && (
+            <>
+              <p className="eyebrow">{t('Fix my cube', '还原我的魔方')}</p>
+              <h1>{t('Check my cube', '检查我的魔方')}</h1>
+              <p>{t('Compare your cube with the one on the screen. Then say yes or no.', '比一比你的魔方和屏幕上的魔方，然后回答“是”或“不是”。')}</p>
+              <p>{t('We begin at the bottom and go up. The first “no” shows us the step to do.', '我们从底层开始，一步一步往上看。第一个“不是”，就是该做的那一步。')}</p>
+              {asked > 0 && <SmoothFigure />}
+            </>
+          )}
+          {fix && !checking && (
             <>
               <p className="eyebrow">{t(`Fix my cube · step ${at} of ${steps.length}`, `还原我的魔方 · 第 ${at} / ${steps.length} 步`)}</p>
               <h1>{fix.title}</h1>
               <div className="fix-goal">
-                <span className="fix-goal-tag">{t('Goal', '目标')}</span>
+                <span className="goal-tag">{t('Goal', '目标')}</span>
                 <span>{fix.goal}</span>
-                {look?.scene && (
-                  <button type="button" className="chip-toggle" onClick={() => fixProgress.set({ look: null, copy: null })}>
+                {look && (
+                  <button type="button" className="chip-toggle" onClick={ask}>
                     <EyeIcon /> {t('Show the goal', '看目标')}
                   </button>
                 )}
               </div>
-              <p className="fix-ask">
-                <Rich text={fix.ask} />
-              </p>
-              <div className="fix-looks" role="group" aria-label={t('What your cube looks like', '你的魔方是什么样子')}>
-                {fix.looks.map((l, i) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className={cx('quiz-option fix-look', l === look && 'fix-look-on', l.done && 'fix-look-done')}
-                    aria-pressed={l === look}
-                    onClick={() => choose(l)}
-                  >
-                    <span className="quiz-letter">{l.done ? <CheckIcon size={16} /> : 'ABCD'[i]}</span>
-                    <span className="fix-look-text">
-                      <b>{l.label}</b>
-                      {l.hint && <small>{l.hint}</small>}
-                    </span>
-                  </button>
-                ))}
+              {fix.figure === 'smooth' && <SmoothFigure />}
+              {fix.tip && <Note>{fix.tip}</Note>}
+              <div className="fix-help">
+                <button type="button" className="btn" onClick={() => checkMyCube()}>
+                  <SearchIcon /> {t('Check my cube', '检查我的魔方')}
+                </button>
+                <p>{t('Is something wrong? Answer yes or no, and we find the right step.', '哪里不对吗？回答“是”或“不是”，我们帮你找到该做的那一步。')}</p>
               </div>
-              {look && (
-                <div className={cx('fix-todo', look.done && 'fix-todo-done')} aria-live="polite">
-                  {look.todo.map((text) => (
-                    <p key={text}>
-                      <Rich text={text} />
-                    </p>
-                  ))}
-                  {look.done && (
-                    <button type="button" className="btn btn-gold fix-go" onClick={() => go(at + 1)}>
-                      {nextStep} <ArrowRightIcon />
-                    </button>
-                  )}
-                  {look.scene && !copying && (
-                    <p className="fix-copy">
-                      <HandIcon />{' '}
-                      {t(
-                        'Press “Copy it on my cube” under the cube. It shows one move at a time and waits while you do it.',
-                        '按魔方下面的“用我的魔方跟着做”。它一次只出一步，等你做好了再继续。',
-                      )}
-                    </p>
-                  )}
-                </div>
-              )}
-              {fix.figure === 'level' && <LevelFigure />}
-              {fix.repeat && (
-                <p className="fix-repeat">
-                  <RestartIcon /> {fix.repeat}
-                </p>
-              )}
-              {lost ? (
-                <Note>
-                  {t(
-                    'That happens to everyone! Look at the goal of each step, starting with step 1. Find the first goal your cube does not have, and tap that step’s number at the top.',
-                    '每个人都会这样！从第 1 步开始，看每一步的目标。找到你的魔方第一个没做到的目标，然后点上面那一步的数字。',
-                  )}
-                </Note>
-              ) : (
-                <button type="button" className="fix-lost" onClick={() => setLost(true)}>
-                  {t('Uh-oh, my cube got messed up', '哎呀，我的魔方又乱了')}
-                </button>
-              )}
+              <p className="fix-saved">{t('Need a break? Put your cube down just as it is. This page remembers where you are.', '想休息一下？把魔方原样放好。这个页面会记住你做到哪里。')}</p>
               <div className="notebook-nav">
-                <button type="button" className="btn" onClick={() => go(at - 1)}>
-                  <ArrowLeftIcon /> {t('Back', '上一步')}
+                <button type="button" className="btn btn-quiet" onClick={() => go(at - 1)}>
+                  <ArrowLeftIcon /> {at === 1 ? t('Start', '开头') : t(`Step ${at - 1}`, `第 ${at - 1} 步`)}
                 </button>
-                <button type="button" className={cx('btn btn-big', copying ? 'btn-quiet' : 'btn-gold')} onClick={() => go(at + 1)}>
-                  {nextStep} <ArrowRightIcon />
+                <button type="button" className="btn btn-quiet" onClick={() => go(at + 1)}>
+                  {at === steps.length ? t('Solved!', '还原了！') : t(`Step ${at + 1}`, `第 ${at + 1} 步`)} <ArrowRightIcon />
                 </button>
               </div>
               <a className="fix-lesson" href={href.lesson(fix.lesson)}>

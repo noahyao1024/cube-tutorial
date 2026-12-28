@@ -1,5 +1,10 @@
 // Scenes built from the generated examples, shared by the lessons and the "Fix my cube" guide.
 import { parseAlg } from '../../cube/notation';
+import { cellFromName, pieceName, resolvePieces } from '../../cube/pieces';
+import { ALG } from '../../cube/solver';
+import { type CubeState, FACE_VEC } from '../../cube/state';
+import { sceneStart } from '../scene';
+import type { ViewName } from '../../view/Stage';
 import type { AlgPart, Scene } from '../types';
 import { CASES, type DemoCase, STORY } from './cases';
 
@@ -8,104 +13,87 @@ export type CaseName = keyof typeof CASES;
 // ---------------------------------------------------------------------------
 // Copying an example onto a real cube
 //
-// Some moves in an example are a fixed trick (the Righty Move is always R U R' U').
-// Others only fit this one example: "turn the top until the corner sits above its
-// home" is U here, but U' or nothing on another cube. Someone copying the example
-// onto their own cube must be told what to look for, not to copy those turns.
+// Some moves in an example are a fixed trick (the Righty Move is always the same four turns).
+// Others only fit this one example: "turn the top until…" is one turn here, but another turn
+// or none at all on another cube. Someone copying the example onto their own cube must be told
+// what to look for, not to copy those turns.
 
 /** Steps whose moves depend on the learner's own cube. Every solver step title is either here or a fixed trick. */
 export const ADJUST_TITLES: ReadonlySet<string> = new Set([
-  'Roof on top',
+  'Tall center on top',
   'Make room',
-  'Lift the tile',
-  'Flip it up',
-  'Tip it over',
-  'Match the side',
-  'Send it down',
-  "Face the corner's home",
-  'Face the stuck corner',
-  'Park it above',
-  'Face the stuck edge',
-  'Face its center',
+  'Tile to the front',
+  'Flat face to you',
+  'Next tile',
   'Line it up',
-  'Turn the roof',
-  'Count the matches',
-  'Hold it right',
-  'Find the corner that is home',
+  'Stuck corner to the front right',
+  'Corner to the front right',
+  'Find a free spot',
+  'Corner to you',
+  'Stuck edge to the front right',
+  'Edge to you',
+  'Turn the top',
+  'Find the smooth arms',
+  'Hold it this way',
   'Next corner',
-  'Last turn',
+  'Line up the top',
+  'Smooth corner to the front right',
 ]);
 
-/** Steps that are a fixed trick: copy every turn. */
+/** Steps that are always the same turns: copy every one. */
 export const FIXED_TITLES: ReadonlySet<string> = new Set([
+  'Lift the tile',
+  'Tip it over',
+  'Flip it up',
+  'Send it down',
   'Pop it out',
   'Righty Move',
+  'Lefty Move',
   'Send it right',
   'Send it left',
-  'Dot to corner',
-  'Corner to line',
-  'Line to cross',
-  'Swap two edges',
-  'Shuffle three corners',
+  'Cross Trick',
+  'Arm Swap',
   'Down Move',
+  'Corner Swap',
 ]);
 
-export const CORNER_FLAT = 'Is the corner sitting flat in the floor now?';
-export const TWIST_FLAT = 'Is the front-right corner lying flat on top now?';
-export const CORNERS_HOME = 'Are all four roof corners home now? Twisted is fine.';
-
-/**
- * Tricks done "until": one round at a time, then a question about the learner's own cube.
- * The Down Move is checked after every two goes, because one go never makes a corner flat.
- */
-const ROUNDS: Record<string, { label: string; reps: number; until: string }> = {
-  'Righty Move': { label: 'Righty Move', reps: 1, until: CORNER_FLAT },
-  'Down Move': { label: 'Down Move ×2', reps: 2, until: TWIST_FLAT },
+/** The tricks worth knowing by heart. Longer ones are made of these: "Send it right" is one turn, a Righty Move, the whole cube, a Lefty Move. */
+export const TRICKS: Readonly<Record<string, string>> = {
+  'Righty Move': ALG.righty,
+  'Lefty Move': ALG.lefty,
+  'Down Move': ALG.twist,
+  'Arm Swap': ALG.swapEdges,
+  'Corner Swap': ALG.swapCorners,
 };
 
-/**
- * How to hold your own cube before copying an example. Without one of these the learner is told to hold
- * the piece "in the same spot" as the glowing one, which is wrong whenever the example's spot is chance.
- */
-export const HOLD = {
-  anyWall: 'Hold your cube with the thick center on top. Any wall can face you.',
-  standingTile: 'Hold your cube with the thick center on top and the standing tile at the front. It can be on the floor or on the roof.',
-  standingCorner: 'Hold your cube with the thick center on top. Find a thin corner on the roof that stands up, like the glowing corner.',
-  openSpot: 'Turn the top until your corner is above a floor spot that is not done yet. Then turn the whole cube until that spot is at the front-right.',
-  levelEdge: 'Turn the whole cube until your edge is at the front, level with the center below it.',
-  twoLevelEdges: 'Turn the whole cube so the two matching edges are at the back and the right.',
-  homeCorner: 'One corner is already in its own spot. Turn the whole cube so it is at the front-right.',
-  twistedCorner: 'Turn the whole cube until a twisted corner is at the front-right of the roof.',
-  keep: 'Keep holding your cube the same way as before. Do not turn the whole cube!',
-} as const;
-
-/** Shuffling the corners with one already home: maybe once more. Without a home corner it is done once, then you look again. */
-const SHUFFLE_WITH_HOME = 'The front-right corner stays. The other three trade places.';
+/** Cut a row of moves into the tricks it is made of, longest first, and the turns in between. */
+function inTricks(moves: string, title: string, hint?: string): AlgPart[] {
+  const list = parseAlg(moves);
+  const tricks = Object.entries(TRICKS)
+    .map(([name, alg]) => ({ name, alg: parseAlg(alg) }))
+    .sort((a, b) => b.alg.length - a.alg.length);
+  const parts: AlgPart[] = [];
+  for (let i = 0; i < list.length; ) {
+    const trick = tricks.find((t) => t.alg.every((m, k) => list[i + k] === m));
+    const before = parts[parts.length - 1];
+    if (!trick) {
+      parts.push({ label: title.replace(/ ×\d+$/, ''), moves: list[i], hint });
+      i++;
+    } else {
+      const { name, alg } = trick;
+      if (before?.trick && before.label === name) {
+        before.moves += ` ${alg.join(' ')}`;
+        before.times = (before.times ?? 1) + 1;
+      } else parts.push({ label: name, moves: alg.join(' '), hint, trick: true });
+      i += alg.length;
+    }
+  }
+  return parts;
+}
 
 /** The parts of a generated example, ready to watch or to copy. */
 export function partsOf(parts: DemoCase['parts']): AlgPart[] {
-  return parts.flatMap((p): AlgPart[] => {
-    const many = /^(.*) ×(\d+)$/.exec(p.title);
-    const name = many ? many[1] : p.title;
-    const rounds = ROUNDS[name];
-    const times = many ? Number(many[2]) : 1;
-    // A count that does not make whole rounds (never made by the solver) is kept as one part, so no move is lost.
-    if (rounds && times % rounds.reps === 0) {
-      const moves = parseAlg(p.moves);
-      const count = times / rounds.reps;
-      const size = moves.length / count;
-      return Array.from({ length: count }, (_, k) => ({
-        label: rounds.label,
-        moves: moves.slice(k * size, (k + 1) * size).join(' '),
-        hint: p.text,
-        until: rounds.until,
-      }));
-    }
-    const part: AlgPart = { label: p.title, moves: p.moves, hint: p.text };
-    if (ADJUST_TITLES.has(p.title)) part.adjust = true;
-    if (p.text === SHUFFLE_WITH_HOME) part.until = CORNERS_HOME;
-    return [part];
-  });
+  return parts.flatMap((p): AlgPart[] => (ADJUST_TITLES.has(p.title) ? [{ label: p.title, moves: p.moves, hint: p.text, adjust: true }] : inTricks(p.moves, p.title, p.text)));
 }
 
 /** A scene from a generated example: start `skip` parts in, play the next `count` parts. */
@@ -132,44 +120,60 @@ export const after = (name: CaseName, extra: Partial<Scene> = {}): Scene => ({
 
 export const story = (level: number, extra: Partial<Scene> = {}): Scene => ({ state: STORY.states[level], ...extra });
 
+/** The cube when the "turn until" steps a scene starts with are done. */
+function whenLinedUp(scene: Scene): CubeState {
+  const s = sceneStart(scene);
+  if (typeof scene.alg === 'string') return s;
+  for (const part of scene.alg ?? []) {
+    if (!part.adjust) break;
+    s.apply(part.moves);
+  }
+  return s;
+}
+
+/**
+ * Light up a piece and the center it gets lined up with: the one in front once the "turn until" steps are done.
+ * A small picture asks where the piece is, so there the center in front stays gold.
+ */
+export function withCenter(scene: Scene, side: 'F' | 'R' | 'L' = 'F'): Scene {
+  const lit = { ...scene, glow: [...(scene.glow ?? []), whenLinedUp(scene).centerColor(FACE_VEC[side])] };
+  return side === 'F' ? { ...lit, poster: { glow: scene.glow, ...scene.poster } } : lit;
+}
+
+/** Light up whatever sits in `cell` once the "turn until" steps are done. */
+export function glowAt(scene: Scene, ...cells: string[]): Scene {
+  const s = whenLinedUp(scene);
+  return { ...scene, glow: cells.map((cell) => pieceName(s.cubieAt(cellFromName(cell)))) };
+}
+
+/** What a small picture of a scene shows: its pieces where they are once the "turn until" steps are done, or as `poster` says. */
+export function posterOf(scene: Scene): { state: CubeState; glow: number[]; view: ViewName } {
+  const start = sceneStart(scene);
+  const { poster } = scene;
+  return { state: poster?.start ? start : whenLinedUp(scene), glow: resolvePieces(poster?.glow ?? scene.glow, start), view: poster?.view ?? scene.view ?? 'home' };
+}
+
+/** Change what a scene's last part says or asks. */
+export function lastPart(scene: Scene, extra: Partial<AlgPart>): Scene {
+  const parts = scene.alg as AlgPart[];
+  return { ...scene, alg: parts.map((part, i) => (i === parts.length - 1 ? { ...part, ...extra } : part)) };
+}
+
+// Questions about the learner's own cube, asked after a trick.
+export const CORNER_IN = 'Slide a finger over your corner, on both sides. Is it smooth?';
+export const EDGE_IN = 'Slide a finger over your edge, on both sides. Is it smooth?';
+export const CORNER_FLAT = 'Is the corner at the front right flat now?';
+export const ALL_SMOOTH = 'Is the whole cube smooth now?';
+
 export const WILD = "R U' F2 L D' R' B U2 F' L2";
 
 export const THIN_TILES = ['DF', 'DR', 'DB', 'DL'];
 export const THIN_CORNERS = ['DFR', 'DFL', 'DBR', 'DBL'];
 export const MID_EDGES = ['FR', 'FL', 'BR', 'BL'];
-export const ROOF_EDGES = ['UF', 'UR', 'UB', 'UL'];
-export const ROOF_CORNERS = ['UFR', 'UFL', 'UBR', 'UBL'];
-export const FLOOR = ['D', ...THIN_TILES, ...THIN_CORNERS];
-export const WALLS = ['F', 'R', 'B', 'L'];
+export const TOP_EDGES = ['UF', 'UR', 'UB', 'UL'];
+export const TOP_CORNERS = ['UFR', 'UFL', 'UBR', 'UBL'];
+export const BOTTOM = ['D', ...THIN_TILES, ...THIN_CORNERS];
+export const SIDES = ['F', 'R', 'B', 'L'];
 
-export const RIGHTY: AlgPart = { label: 'Righty Move', moves: "R U R' U'" };
-
-/**
- * A thin corner that stands up on the roof, all the way home on any cube: find its home by leveling,
- * bring it to the front-right, drop it in. In the generated example its home is at the front-right already,
- * which would leave out a turn that three cubes in four need.
- */
-export const standingCornerScene = (): Scene =>
-  demo('cornerPark', 0, 2, {
-    setup: "U y' U",
-    alg: [
-      { ...partsOf(CASES.cornerPark.parts)[0], moves: "U'" },
-      { label: 'Turn the cube', moves: 'y', hint: 'Turn the whole cube until that corner is at the front-right.', adjust: true },
-      partsOf(CASES.cornerPark.parts)[1],
-    ],
-    glow: ['DFR', 'F'], // and the center it has to be level with
-    hold: HOLD.standingCorner,
-  });
-
-/** The two halves of "send it right" and "send it left". */
-export const SEND_RIGHT: AlgPart[] = [
-  { label: 'Away and up', moves: "U R U' R'" },
-  { label: 'Tuck it in', moves: "U' F' U F" },
-];
-export const SEND_LEFT: AlgPart[] = [
-  { label: 'Away and up', moves: "U' L' U L" },
-  { label: 'Tuck it in', moves: "U F U' F'" },
-];
-
-/** F, the Righty Move, F': the roof-cross trick. */
-export const ROOF_TRICK: AlgPart[] = [{ moves: 'F' }, RIGHTY, { moves: "F'" }];
+/** For an example that goes on where the page before it stopped. */
+export const KEEP = 'Keep your cube just the way it is.';

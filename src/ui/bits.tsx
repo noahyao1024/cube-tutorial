@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { cellName } from '../cube/pieces';
-import { moveWordsIn, phrase, useLang, useT } from '../i18n';
+import { chantOf, moveWordsIn, phrase, useLang, useT } from '../i18n';
 import type { MoveGroup } from '../courses/scene';
 import type { StepPicture } from '../courses/types';
 import { SIZE_ORDER, THICKNESS, XRAY } from '../view/mirror';
-import { reducedMotion } from '../lib/store';
+import { reducedMotion, settings, useStore } from '../lib/store';
+import { TurnPicture } from './turn';
 
 export const cx = (...names: (string | false | null | undefined)[]): string => names.filter(Boolean).join(' ');
 
@@ -67,44 +68,63 @@ export function Note({ children }: { children: ReactNode }) {
 }
 
 // ---------------------------------------------------------------------------
-// Move keycaps
+// Turns, as pictures
 
 export type CapState = 'idle' | 'next' | 'now' | 'done';
 
-export function Cap({ move, state = 'idle', small, big, onClick }: { move: string; state?: CapState; small?: boolean; big?: boolean; onClick?: () => void }) {
-  const lang = useLang();
+interface CapProps {
+  move: string;
+  state?: CapState;
+  size?: 'small' | 'big';
+  /** Write the short word under it: up, left, down, right. */
+  word?: boolean;
+  onClick?: () => void;
+}
+
+/** The letter cubers write for a turn, with its little marks. */
+function Letter({ move }: { move: string }) {
+  return (
+    <small className="cap-letter">
+      {move[0]}
+      {move.includes('2') ? '2' : move.endsWith("'") ? '′' : ''}
+    </small>
+  );
+}
+
+/** The picture of one turn. The letter shows too, for those who switched the letters on. */
+export function Cap({ move, state = 'idle', size, word, onClick }: CapProps) {
+  const { lang, letters } = useStore(settings);
   const words = moveWordsIn(move, lang);
-  const prime = move.endsWith("'");
-  const className = cx('cap', prime && 'cap-prime', /^[xyz]/.test(move) && 'cap-whole', small && 'cap-small', big && 'cap-big', `cap-${state}`);
+  const className = cx('cap', size && `cap-${size}`, state !== 'idle' && `cap-${state}`);
   const face = (
     <>
-      <span>{move[0]}</span>
-      {move.includes('2') && <sub>2</sub>}
-      {prime && <i>′</i>}
+      <TurnPicture move={move} />
+      {letters && <Letter move={move} />}
+      {word && <span className="cap-word">{chantOf([move], lang)}</span>}
     </>
   );
   if (onClick)
     return (
-      <button type="button" className={className} onClick={onClick} aria-label={`${move}: ${words}`} title={words}>
+      <button type="button" className={className} onClick={onClick} aria-label={words} title={words}>
         {face}
       </button>
     );
   return (
     <span className={className} title={words}>
       {face}
+      {!word && <span className="sr-only">{words}</span>}
     </span>
   );
 }
 
-/** A row of grouped keycaps that fills in as the moves are made. */
+/** A row of turns in named groups that fills in as they are made. */
 export function AlgStrip({ groups, index, active = -1, onPick }: { groups: MoveGroup[]; index: number; active?: number; onPick?: (count: number) => void }) {
   const lang = useLang();
-  const current = active < 0 ? index : active;
   let n = 0;
   return (
-    <div className="alg" role="list" aria-label={lang === 'zh' ? '转法' : 'Moves'}>
+    <div className="alg" role="list" aria-label={lang === 'zh' ? '转法' : 'Turns'}>
       {groups.map((group, g) => (
-        <div className={cx('alg-group', group.label && 'alg-group-named', current >= n && current < n + group.moves.length && 'alg-group-now')} key={g} role="listitem">
+        <div className={cx('alg-group', group.label && 'alg-group-named')} key={g} role="listitem">
           <div className="alg-caps">
             {group.moves.map((move) => {
               const at = n++;
@@ -135,24 +155,24 @@ export function SizeRuler({ xray }: { xray: boolean }) {
         ))}
       </div>
       <figcaption>
-        <span>{t('floor', '底层')}</span>
+        <span>{t('bottom', '底层')}</span>
         <span>{t('thickness in millimeters', '厚度（毫米）')}</span>
-        <span>{t('roof', '顶层')}</span>
+        <span>{t('top', '顶层')}</span>
       </figcaption>
     </figure>
   );
 }
 
 // ---------------------------------------------------------------------------
-// "Level": seen from the side, a piece and the center below it line up, or make a step
+// "Smooth": seen from the side, a piece and the center below it line up, or make a bump
 
-function LevelPair({ level }: { level: boolean }) {
-  const shift = level ? 0 : 13;
+function SmoothPair({ smooth }: { smooth: boolean }) {
+  const shift = smooth ? 0 : 13;
   return (
     <svg viewBox="0 0 120 104" width="120" height="104" aria-hidden="true">
       <rect x={22 + shift} y="8" width="62" height="40" rx="5" fill="var(--gold)" stroke="var(--ink)" strokeWidth="3" />
       <rect x="22" y="52" width="62" height="40" rx="5" fill="var(--gold-pale)" stroke="var(--ink)" strokeWidth="3" />
-      {level ? (
+      {smooth ? (
         <path d="M90 2v96" stroke="var(--good)" strokeWidth="3" strokeDasharray="6 5" />
       ) : (
         <path d={`M${84 + shift} 50h${-shift}`} stroke="var(--marker)" strokeWidth="5" strokeLinecap="round" />
@@ -161,21 +181,21 @@ function LevelPair({ level }: { level: boolean }) {
   );
 }
 
-/** Two little side views: a piece level with the center below it, and one that makes a step. */
-export function LevelFigure() {
+/** Two little side views: a piece that is smooth with the center below it, and one that makes a bump. */
+export function SmoothFigure() {
   const t = useT();
   return (
-    <figure className="level">
-      <div className="level-pair level-yes">
-        <LevelPair level />
+    <figure className="smooth">
+      <div className="smooth-pair smooth-yes">
+        <SmoothPair smooth />
         <figcaption>
-          <b>{t('Level', '平齐')}</b> {t('No step between them', '中间没有台阶')}
+          <b>{t('Smooth', '平')}</b> {t('Your finger slides straight down', '手指可以一直滑下去')}
         </figcaption>
       </div>
-      <div className="level-pair level-no">
-        <LevelPair level={false} />
+      <div className="smooth-pair smooth-no">
+        <SmoothPair smooth={false} />
         <figcaption>
-          <b>{t('Not level', '不平齐')}</b> {t('A step sticks out', '有一个台阶凸出来')}
+          <b>{t('Not smooth', '不平')}</b> {t('Your finger feels a bump', '手指会摸到台阶')}
         </figcaption>
       </div>
     </figure>

@@ -12,8 +12,18 @@ export interface AlgPart {
    * someone copying it onto a real cube is told what to look for, not to copy the exact turns.
    */
   adjust?: boolean;
+  /** For a "turn until" step that may never come true: what that means. The learner then starts the step's question again. */
+  never?: string;
+  /** A trick with a name, always the same turns. Someone who knows it by heart gets it on one card. */
+  trick?: boolean;
+  /** `moves` holds the trick this many times. */
+  times?: number;
   /** A question about the learner's own cube, asked after these moves. "No" means: the same moves again. */
   until?: string;
+  /** How many rounds it can take, at most. After that a "no" means that a turn went wrong. Default 1. */
+  most?: number;
+  /** In the "Fix my cube" guide: the answer to go on with after that "no". */
+  no?: string;
 }
 
 /** What the 3D cube shows on a slide. */
@@ -32,9 +42,13 @@ export interface Scene {
   hold?: string;
   /** Force the X-ray colors on or off when the slide opens. */
   xray?: boolean;
-  /** Show the six face letters around the cube. */
-  labels?: boolean;
+  /** Name the six sides around the cube, in words or with the letters cubers use. */
+  labels?: 'words' | 'letters';
   view?: ViewName;
+  /** From where to look once the moves are made, when the piece has gone out of sight. */
+  end?: ViewName;
+  /** What a small picture of the scene shows, where that is not what the big cube shows once it is lined up. */
+  poster?: { view?: ViewName; glow?: string[]; /** As the scene starts, before anything is lined up. */ start?: boolean };
   orbit?: OrbitMode;
   autoplay?: boolean;
   /** Milliseconds per turn, when the slide wants its own pace. */
@@ -59,8 +73,8 @@ export interface Slide {
   tip?: string;
   scene?: Scene;
   task?: Task;
-  /** Extra picture under the text: the six sizes, or what "level" looks like. */
-  extra?: 'sizes' | 'level';
+  /** Extra under the text: the six sizes, what "smooth" looks like, or the switch for the letters. */
+  extra?: 'sizes' | 'smooth' | 'letters';
 }
 
 /** How the little step picture is drawn: which pieces are done, which are this step's. */

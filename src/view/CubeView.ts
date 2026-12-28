@@ -5,10 +5,16 @@ import { ROT_MATS, VECS } from '../cube/rot';
 import type { CubeState, Face } from '../cube/state';
 import { type Skin, XRAY, layerRange } from './mirror';
 
+/** How fast glowing pieces breathe, in radians a second. */
+const PULSE = 4.2;
+
 const GAP = 0.28; // air between neighboring pieces
 const MARGIN = 0.95; // black plastic showing around each sticker
 const BODY = 0x0b0d14;
 const MARKER = 0xff3d6e;
+/** What a glowing piece turns into: the piece to look at is the pink one, on the big cube and in every small picture. */
+const PINK = new THREE.Color(0xff7a9c);
+const SHINE: Record<Exclude<Skin, 'xray'>, THREE.Color> = { gold: new THREE.Color(0xffcd42), silver: new THREE.Color(0xe6ebf5) };
 
 const QUATS = ROT_MATS.map((m) =>
   new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1)),
@@ -126,6 +132,14 @@ export class CubeView {
     return this.cubies.get(index)!.group;
   }
 
+  /** The space each piece takes up right now. */
+  boxes(): THREE.Box3[] {
+    return [...this.cubies.values()].map(({ body }) => {
+      body.geometry.computeBoundingBox();
+      return body.geometry.boundingBox!.clone().applyMatrix4(body.matrixWorld);
+    });
+  }
+
   /** Show a position exactly (no animation). */
   sync(state: CubeState): void {
     for (const [i, cubie] of this.cubies) cubie.group.quaternion.copy(QUATS[state.rot[i]]);
@@ -159,12 +173,14 @@ export class CubeView {
           m.metalness = 0;
           m.roughness = 0.38;
         } else {
-          m.color.setHex(this.skin === 'gold' ? 0xffcd42 : 0xe6ebf5);
+          m.color.copy(SHINE[this.skin]);
           m.metalness = 1;
           m.roughness = 0.07;
         }
-        if (cubie.look === 'dim') {
-          m.color.lerp(dimColor, 0.72);
+        // Among six bright colors a glowing piece would not stand out: in X-ray the others fade.
+        const fade = cubie.look === 'dim' ? 0.72 : cubie.look === 'plain' && this.glowing && this.skin === 'xray' ? 0.6 : 0;
+        if (fade) {
+          m.color.lerp(dimColor, fade);
           m.metalness *= 0.25;
           m.roughness = 0.75;
         }
@@ -177,13 +193,27 @@ export class CubeView {
   /** Animate the glow. Returns true while something is glowing. */
   pulse(seconds: number): boolean {
     if (!this.glowing) return false;
-    const wave = 0.5 + 0.5 * Math.sin(seconds * 4.2);
+    this.blush(0.6 + 0.4 * Math.sin(seconds * PULSE));
+    return true;
+  }
+
+  /** How brightly the glowing pieces shine, from 0 to 1. They are always pink. In X-ray they keep their color, and only the edges glow. */
+  blush(much: number): void {
     for (const cubie of this.cubies.values()) {
       if (cubie.look !== 'glow') continue;
-      cubie.body.material.emissiveIntensity = 0.9 + wave * 1.3;
-      for (const { mesh } of cubie.stickers) mesh.material.emissiveIntensity = 0.08 + wave * 0.22;
+      cubie.body.material.emissiveIntensity = 0.5 + much * 0.6;
+      for (const { mesh } of cubie.stickers) {
+        const m = mesh.material;
+        if (this.skin === 'xray') {
+          m.emissiveIntensity = much * 0.3;
+          continue;
+        }
+        m.color.copy(PINK);
+        m.metalness = 0;
+        m.roughness = 0.5;
+        m.emissiveIntensity = 0.1 + much * 0.35;
+      }
     }
-    return true;
   }
 
   dispose(): void {
